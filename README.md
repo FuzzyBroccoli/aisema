@@ -20,7 +20,7 @@ A small curses TUI for browsing, searching, sorting, editing, and resuming codin
   - `codex`
 - Extend discovery, command parsing, and activity detection with drop-in runner plugins.
 - Detect active OMP terminal sessions through terminal-session metadata.
-- Show ordered OMP recaps and user queries in the `M` popup.
+- Show ordered OMP recaps, user queries, and advisor/worker child sessions in the `M` popup.
 - Sort with independent primary and secondary sort layers.
 - Mark sessions done or throwaway without deleting history.
 - Show full commands, short runner/ID commands, or hide the command column.
@@ -73,6 +73,10 @@ Codex is discovered when the `codex` executable is installed. Aisema reads
 rollouts are identified from their filename and mtime only because Aisema
 does not include a zstd decoder. Codex uses the generic active-process and
 new-session flows.
+OMP advisor and worker JSONL files stored below a parent session are hidden from
+the main session list. Their child-session labels are attached to the parent
+session's `M` popup. The marker file `__advisor.jsonl` is always treated as an
+advisor child.
 
 ## Runner plugins
 
@@ -229,7 +233,7 @@ Compressed Codex journals require the `zstd` executable.
 | `S` | Choose a sort mode; press `S` in the popup to switch sort layers. |
 | `C` | Open the configuration editor. |
 | `X` / `T` | Toggle the throwaway marker. |
-| `M` | Show the full description and browse ordered recaps and user queries. The opening page includes the latest recap when available. Up/Down move one item; Page Up/Down skip five items; `M` moves down one item and closes at the last item. Home/End jump to the first/last item; `q` or Escape also closes the popup. |
+| `M` | Show the full description and browse ordered recaps, user queries, and OMP child sessions. The opening page includes the latest recap when available. Up/Down move one item; Page Up/Down skip five items; `M` moves down one item and closes at the last item. Home/End jump to the first/last item; `q` or Escape also closes the popup. |
 | `R` | Refresh discovery by requesting five sessions beyond the amount currently loaded in the session list. |
 | `H` | Show help. |
 | `Enter` | Launch or focus the selected session. |

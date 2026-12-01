@@ -288,7 +288,7 @@ saved commands preserves their original executable and command text.
 - `copilot`: `~/.copilot/history-session-state` and `~/.copilot/sessions`, JSON files.
 - `cursor-agent`: `~/.cursor/projects/*/agent-transcripts/*/*.jsonl`.
 - `opencode`: first usable SQLite database at `~/.local/share/opencode/opencode.db` or `~/.config/opencode/opencode.db`; reads root sessions from `session`.
-- `omp`: `$PI_CODING_AGENT_DIR/sessions`, or `~/.omp/agent/sessions`; recursively reads JSONL files and joins recaps from `history.db.session_recaps`.
+- `omp`: `$PI_CODING_AGENT_DIR/sessions`, or `~/.omp/agent/sessions`; reads parent JSONL files, skips `__advisor.jsonl` and nested advisor/worker child files as top-level sessions, attaches those children to the parent inspection data, and joins recaps from `history.db.session_recaps`.
 - `goose`: `~/.local/share/goose/sessions` and `~/.config/goose/sessions`, including `sessions.db` and JSONL files.
 - `codex`: `$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl`, or `~/.codex/sessions/...`; recursively validates canonical JSONL and JSONL.zst rollout filenames.
 
@@ -298,7 +298,7 @@ saved commands preserves their original executable and command text.
 - Numeric timestamps are interpreted heuristically as seconds, milliseconds, microseconds, or nanoseconds based on magnitude.
 - ISO timestamps are accepted, including trailing `Z`.
 - Descriptions prefer the latest user prompt; title/name/description metadata is used as fallback.
-- User queries and OMP recaps are retained as timestamp-ordered `(timestamp, kind, text)` inspection items.
+- User queries, OMP recaps, and OMP advisor/worker children are retained as timestamp-ordered `(timestamp, kind, text)` inspection items; child items use `kind=child`.
 - Empty descriptions fall back to `<runner> session` where necessary.
 - Codex extracts `session_meta` IDs, validated filename UUIDs, event/response user prompts, and file-mtime update timestamps. Malformed or unknown JSONL records are ignored; `.jsonl.zst` files use filename and mtime fallback only.
 - Each runner generates its own resume command. Built-in forms remain:

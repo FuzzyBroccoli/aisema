@@ -20,12 +20,30 @@ if TYPE_CHECKING:
 
 _SESSION_ID_RE = re.compile(r"_([A-Za-z0-9-]+)\.jsonl$")
 
+_ADVISOR_SESSION_NAME = "__advisor.jsonl"
+
 def _agent_root() -> Path:
     configured = os.environ.get("PI_CODING_AGENT_DIR")
     return Path(configured).expanduser() if configured else Path.home() / ".omp" / "agent"
 
 def _session_root() -> Path:
     return _agent_root() / "sessions"
+
+def _parent_session_path(path: Path) -> Optional[Path]:
+    if path.name == _ADVISOR_SESSION_NAME or path.parent.name:
+        candidate = path.parent.parent / f"{path.parent.name}.jsonl"
+        try:
+            if candidate.is_file() and candidate.resolve() != path.resolve():
+                return candidate
+        except OSError:
+            return None
+    return None
+
+def _child_label(path: Path, item: DiscoveredSession) -> str:
+    role = "advisor" if path.name == _ADVISOR_SESSION_NAME else f"worker {path.stem}"
+    if item.description and item.description != "OMP session":
+        return f"{role}: {item.description}"
+    return role
 
 def _metadata(
     path: Path,
@@ -177,14 +195,43 @@ class OmpRunner(Runner):
         if not root.exists():
             return []
         recaps = _omp_recaps()
+        paths = tuple(root.rglob("*.jsonl"))
+        children: dict[Path, list[Path]] = {}
+        parent_paths: dict[Path, Path] = {}
+        for path in paths:
+            parent = _parent_session_path(path)
+            if parent is None:
+                continue
+            resolved_path = path.resolve()
+            resolved_parent = parent.resolve()
+            parent_paths[resolved_path] = resolved_parent
+            children.setdefault(resolved_parent, []).append(path)
+
         result: list[DiscoveredSession] = []
-        for path in root.rglob("*.jsonl"):
+        for path in paths:
+            if path.name == _ADVISOR_SESSION_NAME or path.resolve() in parent_paths:
+                continue
             item = _metadata(path)
             if item is None:
                 continue
+            child_items: list[tuple[int, str, str]] = []
+            for child_path in sorted(
+                children.get(path.resolve(), ()),
+                key=str,
+            ):
+                child = _metadata(child_path)
+                if child is None:
+                    continue
+                child_items.append(
+                    (child.updated_ns, "child", _child_label(child_path, child))
+                )
             inspection_items = tuple(
                 sorted(
-                    (*item.inspection_items, *recaps.get(item.session_id, ())),
+                    (
+                        *item.inspection_items,
+                        *recaps.get(item.session_id, ()),
+                        *child_items,
+                    ),
                     key=lambda event: event[0],
                 )
             )

@@ -107,7 +107,7 @@ class SessionManagerTests(unittest.TestCase):
         class Popup(Screen):
             def __init__(self) -> None:
                 super().__init__()
-                self.keys = iter([ord("m"), ord("m"), ord("m"), ord("m")])
+                self.keys = iter([ord("m"), ord("m"), ord("m"), ord("m"), ord("m")])
                 self.drawn: list[str] = []
 
             def addnstr(self, y: int, x: int, text: str, width: int, attr: int = 0) -> None:
@@ -125,6 +125,7 @@ class SessionManagerTests(unittest.TestCase):
                 (1, "query", "First question"),
                 (2, "recap", "Middle recap"),
                 (3, "recap", "Latest recap"),
+                (4, "child", "advisor"),
             ]
             document.lines.append(entry)
             screen = Screen()
@@ -136,6 +137,7 @@ class SessionManagerTests(unittest.TestCase):
             self.assertIn("Inspect this session", popup.drawn)
             self.assertIn("Middle recap", popup.drawn)
             self.assertIn("Latest recap", popup.drawn)
+            self.assertTrue(any(text.startswith("Child session") for text in popup.drawn))
     def test_description_editor_cut_paste_shortcuts(self) -> None:
         class Screen:
             def __init__(self, keys: list[int]) -> None:
@@ -1611,6 +1613,37 @@ class SessionManagerTests(unittest.TestCase):
                 (4_000_000_000, "recap", "Latest recap"),
             ],
         )
+    def test_omp_child_sessions_are_hidden_and_recorded_on_parent(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            parent = root / "sessions" / "project" / "parent.jsonl"
+            child_dir = parent.with_suffix("")
+            child_dir.mkdir(parents=True)
+            parent.write_text(
+                json.dumps({"type": "session", "id": "parent-id"}) + "\n",
+                encoding="utf-8",
+            )
+            (child_dir / "__advisor.jsonl").write_text(
+                json.dumps({"type": "session", "id": "advisor-id"}) + "\n",
+                encoding="utf-8",
+            )
+            (child_dir / "Worker.jsonl").write_text(
+                json.dumps({"type": "title", "title": "Worker title"}) + "\n"
+                + json.dumps({"type": "session", "id": "worker-id"}) + "\n",
+                encoding="utf-8",
+            )
+
+            with patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(root)}):
+                entries = discover_recent("all", runners=("omp",))
+
+        self.assertEqual([entry.session_id for entry in entries], ["parent-id"])
+        children = [
+            item[2] for item in entries[0].inspection_items if item[1] == "child"
+        ]
+        self.assertEqual(len(children), 2)
+        self.assertIn("advisor", children)
+        self.assertIn("worker Worker: Worker title", children)
+
 
 
     def test_inspection_query_navigation(self) -> None:

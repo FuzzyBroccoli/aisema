@@ -535,7 +535,11 @@ class SessionApp:
                 lines.append("")
                 if items and item_index is not None:
                     _, kind, text = items[item_index]
-                    label = "Recap" if kind == "recap" else "User query"
+                    label = {
+                        "child": "Child session",
+                        "query": "User query",
+                        "recap": "Recap",
+                    }.get(kind, kind.title())
                     lines.append(f"{label} {item_index + 1}/{len(items)}")
                     lines.extend(textwrap.wrap(text, width=content_width) or [""])
                 elif latest_recap is not None:
@@ -543,12 +547,12 @@ class SessionApp:
                     lines.extend(textwrap.wrap(latest_recap, width=content_width) or [""])
                     if items:
                         lines.append("")
-                        lines.append(f"{len(items)} recaps/user queries recorded")
+                        lines.append(f"{len(items)} session details recorded")
                 elif items:
-                    lines.append(f"{len(items)} recaps/user queries recorded")
+                    lines.append(f"{len(items)} session details recorded")
                     lines.append("Use Up/Down or Page Up/Page Down to browse")
                 else:
-                    lines.append("No recaps or user queries recorded")
+                    lines.append("No recaps, user queries, or child sessions recorded")
                 popup.erase()
                 try:
                     popup.box()
