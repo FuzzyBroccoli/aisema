@@ -1624,6 +1624,47 @@ class SessionManagerTests(unittest.TestCase):
             session = generic_json_session(COPILOT_RUNNER, path)
         assert session is not None
         self.assertEqual(session.user_queries, ("First question", "Latest question"))
+    def test_omp_skips_internal_agent_wrapper_prompts(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session_path = root / "sessions" / "project" / "session.jsonl"
+            session_path.parent.mkdir(parents=True)
+            records = [
+                {"type": "session", "id": "omp-id"},
+                {
+                    "type": "message",
+                    "message": {"role": "user", "content": "Original request"},
+                },
+                {
+                    "type": "message",
+                    "synthetic": True,
+                    "attribution": "agent",
+                    "message": {
+                        "role": "user",
+                        "content": "**agent**: _thinking:_ internal reasoning",
+                    },
+                },
+                {
+                    "type": "message",
+                    "synthetic": True,
+                    "attribution": "agent",
+                    "message": {
+                        "role": "user",
+                        "content": "**user**: Follow-up request",
+                    },
+                },
+            ]
+            session_path.write_text(
+                "".join(json.dumps(record) + "\n" for record in records),
+                encoding="utf-8",
+            )
+            with patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(root)}):
+                entries = discover_recent("all", runners=("omp",))
+
+        self.assertEqual(entries[0].description, "Follow-up request")
+        self.assertEqual(entries[0].user_queries, ["Original request", "Follow-up request"])
+        self.assertTrue(all("**agent**" not in text for _, _, text in entries[0].inspection_items))
+
     def test_omp_discovery_merges_recaps_with_queries(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

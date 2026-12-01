@@ -28,6 +28,18 @@ def _agent_root() -> Path:
 
 def _session_root() -> Path:
     return _agent_root() / "sessions"
+def _omp_user_prompt(record: dict[str, object]) -> str:
+    candidate = user_prompt(record)
+    if not candidate:
+        return ""
+    if candidate.startswith("**agent**:"):
+        return ""
+    if candidate.startswith("### Session update") and "**agent**:" in candidate:
+        return ""
+    if candidate.startswith("**user**:"):
+        return candidate[len("**user**:"):].lstrip()
+    return candidate
+
 
 def _parent_session_path(path: Path) -> Optional[Path]:
     candidate = path.parent.parent / f"{path.parent.name}.jsonl"
@@ -97,7 +109,7 @@ def _metadata(
                     if not title and isinstance(record.get("title"), str):
                         title = record["title"]
                 elif record_type == "message":
-                    candidate = user_prompt(record)
+                    candidate = _omp_user_prompt(record)
                     if candidate:
                         prompt = candidate
                         prompts.append(candidate)
