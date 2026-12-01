@@ -567,6 +567,8 @@ class SessionApp:
                 if key in (ord("q"), ord("Q"), 27):
                     return
                 if key in (ord("m"), ord("M")):
+                    if not items:
+                        return
                     if item_index is not None and item_index == len(items) - 1:
                         return
                     key = curses.KEY_DOWN

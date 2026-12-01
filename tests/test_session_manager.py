@@ -138,6 +138,60 @@ class SessionManagerTests(unittest.TestCase):
             self.assertIn("Middle recap", popup.drawn)
             self.assertIn("Latest recap", popup.drawn)
             self.assertTrue(any(text.startswith("Child session") for text in popup.drawn))
+    def test_m_closes_empty_popup(self) -> None:
+        class Screen:
+            def __init__(self) -> None:
+                self.keys = iter([ord("m"), ord("q")])
+
+            def keypad(self, enabled: bool) -> None:
+                pass
+
+            def timeout(self, milliseconds: int) -> None:
+                pass
+
+            def getmaxyx(self) -> tuple[int, int]:
+                return (24, 80)
+
+            def erase(self) -> None:
+                pass
+
+            def addnstr(self, y: int, x: int, text: str, width: int, attr: int = 0) -> None:
+                pass
+
+            def refresh(self) -> None:
+                pass
+
+            def getch(self) -> int:
+                return next(self.keys)
+
+        class Popup(Screen):
+            def __init__(self) -> None:
+                super().__init__()
+                self.drawn: list[str] = []
+
+            def addnstr(self, y: int, x: int, text: str, width: int, attr: int = 0) -> None:
+                self.drawn.append(text[:width])
+
+            def box(self) -> None:
+                pass
+
+            def getch(self) -> int:
+                return ord("m")
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sessions.txt"
+            document = load_document(path)
+            entry = parse_line("omp --resume empty Empty session", 1)
+            assert entry is not None
+            document.lines.append(entry)
+            screen = Screen()
+            popup = Popup()
+            with patch("session_manager.tui.curses.wrapper", lambda callback: callback(screen)):
+                with patch("session_manager.tui.curses.newwin", return_value=popup):
+                    with patch("session_manager.tui.process.refresh_active"):
+                        run_tui(document, Config(DEFAULTS, path))
+        self.assertTrue(any(text.startswith("No recaps, user queries") for text in popup.drawn))
+
     def test_description_editor_cut_paste_shortcuts(self) -> None:
         class Screen:
             def __init__(self, keys: list[int]) -> None:
