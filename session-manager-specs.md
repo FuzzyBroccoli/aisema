@@ -286,7 +286,7 @@ saved commands preserves their original executable and command text.
 ### Built-in sources (owned by their runner modules)
 
 - `copilot`: `~/.copilot/history-session-state` and `~/.copilot/sessions`, JSON files.
-- `cursor-agent`: `~/.cursor/projects/*/agent-transcripts/*/*.jsonl`.
+- `cursor-agent`: `~/.cursor/projects/*/agent-transcripts/*/*.jsonl`; discovers only each session's `<id>.jsonl` as a top-level entry and attaches `subagents/*.jsonl` as `kind=child` inspection items.
 - `opencode`: first usable SQLite database at `~/.local/share/opencode/opencode.db` or `~/.config/opencode/opencode.db`; reads root sessions from `session`.
 - `omp`: `$PI_CODING_AGENT_DIR/sessions`, or `~/.omp/agent/sessions`; reads parent JSONL files, skips `__advisor.jsonl` and nested advisor/worker child files as top-level sessions, attaches those children to the parent inspection data, and joins recaps from `history.db.session_recaps`.
 - `goose`: `~/.local/share/goose/sessions` and `~/.config/goose/sessions`, including `sessions.db` and JSONL files.
@@ -298,7 +298,7 @@ saved commands preserves their original executable and command text.
 - Numeric timestamps are interpreted heuristically as seconds, milliseconds, microseconds, or nanoseconds based on magnitude.
 - ISO timestamps are accepted, including trailing `Z`.
 - Descriptions prefer the latest user prompt; title/name/description metadata is used as fallback.
-- User queries, OMP recaps, and OMP advisor/worker children are retained as timestamp-ordered `(timestamp, kind, text)` inspection items; child items use `kind=child`.
+- User queries, OMP recaps, and OMP advisor/worker children, plus Cursor subagents, are retained as timestamp-ordered `(timestamp, kind, text)` inspection items; child items use `kind=child`.
 - Empty descriptions fall back to `<runner> session` where necessary.
 - Codex extracts `session_meta` IDs, validated filename UUIDs, event/response user prompts, and file-mtime update timestamps. Malformed or unknown JSONL records are ignored; `.jsonl.zst` files use filename and mtime fallback only.
 - Each runner generates its own resume command. Built-in forms remain:

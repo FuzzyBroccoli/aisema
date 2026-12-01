@@ -117,5 +117,32 @@ class CursorAgentTests(unittest.TestCase):
         self.assertIsNone(child.poll())
 
 
+    def test_subagents_are_attached_to_parent_session(self):
+        root = self.home / ".cursor" / "projects" / "project" / "agent-transcripts"
+        parent_dir = root / "session-1"
+        parent_dir.mkdir(parents=True)
+        (parent_dir / "session-1.jsonl").write_text(
+            json.dumps({"id": "session-1", "messages": [
+                {"role": "user", "content": "Parent prompt"},
+            ]}) + "\n",
+            encoding="utf-8",
+        )
+        child_dir = parent_dir / "subagents"
+        child_dir.mkdir()
+        (child_dir / "child-1.jsonl").write_text(
+            json.dumps({"id": "child-1", "messages": [
+                {"role": "user", "content": "Child prompt"},
+            ]}) + "\n",
+            encoding="utf-8",
+        )
+
+        entries = RUNNER.discover()
+
+        self.assertEqual([entry.session_id for entry in entries], ["session-1"])
+        self.assertEqual(
+            [item[2] for item in entries[0].inspection_items if item[1] == "child"],
+            ["subagent child-1: Child prompt"],
+        )
+
 if __name__ == "__main__":
     unittest.main()

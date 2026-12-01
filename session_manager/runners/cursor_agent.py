@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import os
 from pathlib import Path
 import shutil
@@ -116,10 +117,46 @@ class CursorAgentRunner(Runner):
                 continue
             for session in transcript_root.iterdir():
                 path = session / f"{session.name}.jsonl"
-                if path.is_file():
-                    item = generic_json_session(self, path, session.name, clean_prompt=clean_prompt)
-                    if item:
-                        result.append(item)
+                if not path.is_file():
+                    continue
+                item = generic_json_session(self, path, session.name, clean_prompt=clean_prompt)
+                if item is None:
+                    continue
+                child_items: list[tuple[int, str, str]] = []
+                child_root = session / "subagents"
+                try:
+                    child_paths = sorted(child_root.glob("*.jsonl"), key=str)
+                except OSError:
+                    child_paths = []
+                for child_path in child_paths:
+                    if not child_path.is_file():
+                        continue
+                    child = generic_json_session(
+                        self,
+                        child_path,
+                        child_path.stem,
+                        clean_prompt=clean_prompt,
+                    )
+                    if child is None:
+                        continue
+                    child_items.append(
+                        (
+                            child.updated_ns,
+                            "child",
+                            f"subagent {child_path.stem}: {child.description}",
+                        )
+                    )
+                if child_items:
+                    item = replace(
+                        item,
+                        inspection_items=tuple(
+                            sorted(
+                                (*item.inspection_items, *child_items),
+                                key=lambda event: event[0],
+                            )
+                        ),
+                    )
+                result.append(item)
         return result
 
 RUNNER = CursorAgentRunner()
