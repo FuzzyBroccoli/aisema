@@ -9,6 +9,7 @@ from .discovery import available_harnesses, discover_recent
 from .runner_registry import RunnerPluginError, get_registry
 from .storage import load_document
 from .tui import run_tui
+from .perftest import run_perftest
 
 
 DEFAULT_SESSION_FILE = DEFAULT_SESSIONS_FILE
@@ -30,6 +31,14 @@ def main() -> None:
         help="configuration path",
     )
     parser.add_argument(
+        "--perftest",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="FILE",
+        help="run startup performance tests; optionally save the report to FILE",
+    )
+    parser.add_argument(
         "session_selector",
         nargs="?",
         metavar="COUNT|ALL",
@@ -44,6 +53,18 @@ def main() -> None:
     session_file = args.file if args.file is not None else config.sessions_file
     document = load_document(session_file)
     installed_harnesses = available_harnesses()
+    if args.perftest is not None:
+        report = run_perftest(session_file, installed_harnesses)
+
+        if args.perftest:
+            try:
+                Path(args.perftest).write_text(report, encoding="utf-8")
+            except OSError as exc:
+                parser.error(f"cannot write performance report {args.perftest}: {exc}")
+        print(report, end="")
+        if not args.perftest:
+            return
+
     if args.session_selector is not None:
         selector = args.session_selector
         if selector.lower() != "all":

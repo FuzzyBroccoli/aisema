@@ -54,6 +54,22 @@ Use explicit paths when running from another directory:
   --config ~/.config/aisema/config
 ```
 
+## Performance diagnostics
+
+Run the startup/discovery performance measurements without opening the session list:
+
+```sh
+./aisema --perftest
+```
+
+The report is printed to the terminal. Provide a path to save the same report; Aisema then starts the session list after the measurements:
+
+```sh
+./aisema --perftest /tmp/aisema-perf.txt
+```
+
+Each measured operation includes a hardcoded time limit. A `NOTICE: limit breached` suffix is printed only when that operation exceeds its limit.
+
 The session file is created if it does not exist. Its path can be changed with `sessions_file` in the configuration or overridden with `--file`. The configuration file is created with commented defaults on first run.
 
 ## Discover recent sessions

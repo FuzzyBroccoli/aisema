@@ -21,12 +21,17 @@ CLI options:
 ```text
 --file PATH       Session log path. Overrides the configured sessions_file.
 --config PATH     Configuration path. Default: ~/.config/aisema/config
+--perftest [FILE] Run startup/discovery performance measurements. Print the
+                  report; save it to FILE when supplied. Without FILE,
+                  exit after printing. With FILE, start the TUI afterward.
 COUNT|ALL         Optional discovery selector. Omit it to use the configured session log as the base document; the CLI still refreshes active sessions and adds active discovered entries.
 ```
 
+`--perftest` measures session-document loading, each available runner's discovery, global discovery twice, active-session refresh, and last-used refresh. Each measurement has a hardcoded limit; the report adds `NOTICE: limit breached` only when the measured time exceeds that limit. The performance report runs before normal selector processing. A filename saves the report before the normal TUI startup; omitting it exits after printing.
+
 `COUNT` must be a positive integer. `all` is case-insensitive and discovers all sessions available through installed supported harnesses. A numeric selector discovers the globally newest `COUNT` sessions across the selected installed harnesses.
 
-The CLI parses arguments, initializes the process-local runner registry, loads configuration, chooses the session path, loads the session document, performs selector-driven discovery or active-session refresh, and starts curses through `run_tui()`. Registry loading errors become actionable argument-parser errors naming the plugin path. `--help` exits before plugin imports or configuration writes.
+The CLI parses arguments, initializes the process-local runner registry, loads configuration, chooses the session document path, loads the session document, performs selector-driven discovery or active-session refresh, and starts curses through `run_tui()`. With `--perftest` and no output path, it exits after printing the report; with an output path, it saves the report before continuing through normal startup.
 
 ## 3. Repository architecture
 
