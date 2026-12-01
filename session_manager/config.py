@@ -13,9 +13,11 @@ DEFAULTS: Dict[str, str] = {
     "display_command": "full",
     "show_throwaway": "false",
     "show_done": "true",
-    "date_format": DEFAULT_DATE_FORMAT,
     "show_last_used_date": "false",
+    "first_day_of_week": "monday",
+    "week_limit": "0",
     "session_list_update_interval": "2",
+    "date_format": DEFAULT_DATE_FORMAT,
     "color_letters": "yellow",
     "color_runner": "pink",
     "color_runner_sessionid": "light_gray",
@@ -60,6 +62,14 @@ class Config:
     @property
     def show_last_used_date(self) -> bool:
         return self.get("show_last_used_date").lower() in {"1", "true", "yes", "on"}
+
+    @property
+    def first_day_of_week(self) -> str:
+        return self.get("first_day_of_week").casefold()
+
+    @property
+    def week_limit(self) -> int:
+        return int(self.get("week_limit"))
 
     @property
     def session_list_update_interval(self) -> float:
@@ -122,6 +132,28 @@ def load_config(path: Path) -> Config:
         merged["show_throwaway"] = DEFAULTS["show_throwaway"]
     if merged["show_done"].lower() not in {"1", "true", "yes", "on", "0", "false", "no", "off"}:
         merged["show_done"] = DEFAULTS["show_done"]
+    first_day = merged["first_day_of_week"].strip().casefold()
+    if first_day not in {
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+    }:
+        merged["first_day_of_week"] = DEFAULTS["first_day_of_week"]
+    else:
+        merged["first_day_of_week"] = first_day
+    try:
+        week_limit = int(merged["week_limit"].strip())
+    except ValueError:
+        week_limit = -1
+    if week_limit < 0:
+        merged["week_limit"] = DEFAULTS["week_limit"]
+    else:
+        merged["week_limit"] = str(week_limit)
+
     interval_value = merged["session_list_update_interval"].strip()
     try:
         update_interval = float(interval_value)

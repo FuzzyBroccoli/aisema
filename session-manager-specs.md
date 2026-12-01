@@ -391,7 +391,7 @@ The loader:
 - Treats `#` and `;` entries as comments.
 - Appends missing known defaults as comments.
 - Merges active values over `DEFAULTS`.
-Normalizes invalid `display_command`, `show_throwaway`, `show_done`, and `session_list_update_interval` values to their defaults; an empty `sessions_file` uses its default. `session_list_update_interval` accepts numeric values from `0.001` through `600` seconds.
+Normalizes invalid `display_command`, `show_throwaway`, `show_done`, and `session_list_update_interval` values to their defaults; invalid `first_day_of_week` values default to monday, and negative or non-integer `week_limit` values default to 0. An empty `sessions_file` uses its default. `session_list_update_interval` accepts numeric values from `0.001` through `600` seconds.
 
 Current defaults:
 
@@ -400,6 +400,8 @@ display_command=full
 show_throwaway=false
 show_done=true
 date_format=%d.%m.%Y
+first_day_of_week=monday
+week_limit=0
 show_last_used_date=false
 session_list_update_interval=2
 color_letters=yellow
@@ -428,8 +430,8 @@ The config editor lists every known default key. It supports:
 
 - Up/Down/Page Up/Page Down/Home/End navigation.
 - Space toggling for recognized boolean values.
-- Pickers for `display_command` and `color_*` values.
-- Text editing for other values, including `date_format`.
+- Pickers for `display_command`, `first_day_of_week`, and `color_*` values.
+- Text editing for other values, including `date_format` and non-negative `week_limit`.
 - `;` or `#` to activate/comment the selected setting.
 - Changing a value also activates the selected setting if it was commented.
 - Immediate atomic save and live reload after each change.
@@ -445,6 +447,7 @@ Shortcuts are case-insensitive unless noted:
 | Up/Down | Move selection. |
 | Page Up/Page Down | Move one screen. |
 | Home/End | Jump to first/last row. |
+| `1` / `2` / `3` / `4` | Show the current week plus zero through three previous weeks. Week boundaries use `first_day_of_week`; the configured `week_limit` is the initial filter. |
 | `F` | Fork selected session using native fork, another runner, or referenced Markdown. |
 | `Ctrl-W` | Prompt for `:find`. |
 | `E` | Edit selected description. |

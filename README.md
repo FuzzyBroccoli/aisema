@@ -246,6 +246,7 @@ Compressed Codex journals require the `zstd` executable.
 | `Up` / `Down` | Move selection. |
 | `Page Up` / `Page Down` | Move one screen. |
 | `Home` / `End` | Jump to the first or last row. |
+| `1` / `2` / `3` / `4` | Show the current week plus zero through three previous weeks, using `first_day_of_week` for week boundaries. |
 | `F` | Fork the selected session: native, full/compressed transfer, or a referenced Markdown file. |
 | `Ctrl-W` | Prompt for `:find`. |
 | `E` | Edit the selected description. |
@@ -293,6 +294,8 @@ display_command=full
 show_throwaway=false
 show_done=true
 date_format=%d.%m.%Y
+first_day_of_week=monday
+week_limit=0
 show_last_used_date=false
 session_list_update_interval=2
 color_letters=yellow
@@ -314,6 +317,8 @@ color_error=red
 - `none`: hide the command column.
 
 Set `show_done=false` to remove entries whose description ends with ` Done.` from the session list. The default is `true`. `session_list_update_interval` controls active-session and pending-session list updates in seconds; it accepts values from `0.001` through `600` and defaults to `2`.
+
+`first_day_of_week` accepts monday through sunday and defines the start of a reporting week. `week_limit=0` shows all sessions; a positive value shows the current week and that many total weeks of history. Press `1`, `2`, `3`, or `4` to apply a temporary list filter for the current week plus the selected number of previous weeks. Expanding the range reuses cached discovery data when available and otherwise performs a fresh discovery.
 
 Use `C` or `:config` to edit settings interactively. Changing a value also activates a commented setting. Configuration changes are written atomically and reloaded live.
 

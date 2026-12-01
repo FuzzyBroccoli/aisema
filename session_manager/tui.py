@@ -11,10 +11,11 @@ from typing import Callable, Optional
 
 from .config import Config, load_config
 from .config_editor import ConfigEditor
-from .discovery import available_harnesses, discover_recent, refresh_last_used
 from .model import SessionEntry
+from .discovery import available_harnesses, discover_recent, refresh_last_used
+from .week_filter import timestamp_in_week
 from .forking import job_command, prepare_job
-from .runner_api import SessionContent
+from .runner_api import DiscoveredSession, SessionContent
 from .session_context import markdown_files
 from .runner_registry import get_registry
 from . import process, tmux
@@ -376,10 +377,14 @@ class SessionApp:
         self.last_active_refresh = 0.0
         self.refresh_count = 0
         self.show_last_used_date = config.show_last_used_date
+        self.week_limit = config.week_limit
+        self.discovery_cache: Optional[list[DiscoveredSession]] = None
         self.color_pairs: dict[str, int] = {}
         self._setup_colors()
-        if self.show_last_used_date:
+        if self.show_last_used_date or self.week_limit:
             refresh_last_used(self.document.entries)
+        if self.week_limit:
+            self._ensure_week_data()
         self.rebuild()
 
     def _setup_colors(self) -> None:
@@ -431,6 +436,51 @@ class SessionApp:
             attr |= curses.A_REVERSE
         return attr
 
+    def _ensure_week_data(self) -> None:
+        if self.week_limit <= 0:
+            return
+        if self.discovery_cache is None:
+            self.discovery_cache = discover_recent("all", runners=available_harnesses())
+        additions = [
+            item
+            for item in self.discovery_cache
+            if timestamp_in_week(
+                item.last_used_ns,
+                self.config.first_day_of_week,
+                self.week_limit,
+            )
+        ]
+        self.document.add_discovered(
+            [
+                SessionEntry(
+                    raw=f"{item.resume_command} {item.description}",
+                    command=item.resume_command,
+                    separator=" ",
+                    description=item.description,
+                    line_number=0,
+                    source="discovered",
+                    last_used_ns=item.updated_ns,
+                    user_queries=list(item.user_queries),
+                    inspection_items=list(item.inspection_items),
+                )
+                for item in additions
+            ]
+        )
+
+    def _set_week_limit(self, week_limit: int) -> None:
+        self.week_limit = week_limit
+        self._ensure_week_data()
+        current = self._selected_entry()
+        self.rebuild(current)
+        self._set_message(f"showing {week_limit} week{'s' if week_limit != 1 else ''}")
+
+    def _week_visible(self, entry: SessionEntry) -> bool:
+        return timestamp_in_week(
+            entry.last_used_ns,
+            self.config.first_day_of_week,
+            self.week_limit,
+        )
+
     def rebuild(self, selected_entry: Optional[SessionEntry] = None) -> None:
         entries = self.document.entries
         if not self.config.show_done:
@@ -441,6 +491,9 @@ class SessionApp:
                 for entry in entries
                 if not entry.throwaway or id(entry) in self.throwaway_visible
             ]
+        if getattr(self, "week_limit", 0):
+            entries = [entry for entry in entries if self._week_visible(entry)]
+
         if self.query:
             query = self.query.casefold()
             entries = [
@@ -605,8 +658,11 @@ class SessionApp:
     def _reload_config(self) -> None:
         self.config = load_config(self.config.path)
         self.show_last_used_date = self.config.show_last_used_date
-        if self.show_last_used_date:
+        self.week_limit = self.config.week_limit
+        if self.show_last_used_date or self.week_limit:
             refresh_last_used(self.document.entries)
+        if self.week_limit:
+            self._ensure_week_data()
         self._setup_colors()
         self.rebuild(self._selected_entry())
 
@@ -626,6 +682,16 @@ class SessionApp:
         key = self.config_editor.lines[index].key
         if key == "display_command":
             return ["full", "short", "none"]
+        if key == "first_day_of_week":
+            return [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday",
+            ]
         if key.startswith("color_"):
             return list(_PALETTE_NAMES)
         return None
@@ -1085,8 +1151,11 @@ class SessionApp:
             if not entry.session_id or (entry.runner, entry.session_id) not in known
         ][:5]
         self.document.add_discovered(additions)
+        self.discovery_cache = None
+        if self.week_limit:
+            self._ensure_week_data()
         self._refresh_active()
-        if self.show_last_used_date:
+        if self.show_last_used_date or self.week_limit:
             refresh_last_used(self.document.entries)
         self.last_active_refresh = time.monotonic()
         self.rebuild(current)
@@ -1352,6 +1421,13 @@ class SessionApp:
         if result is None:
             self._set_message("config edit cancelled")
             return
+        if item.key == "week_limit":
+            try:
+                if int(result) < 0:
+                    raise ValueError
+            except ValueError:
+                self._set_message("week_limit must be a non-negative integer", True)
+                return
         self.config_editor.set_value(self.config_selected, result)
         if self._save_config_editor():
             self._set_message(f"{item.key} updated")
@@ -1397,6 +1473,7 @@ class SessionApp:
             "  Up/Down       move one row",
             "  Page Up/Down  move one screen",
             "  Home/End      jump to first/last row",
+            "  1-4           show current week plus previous weeks",
             "",
             "Shortcuts (case-insensitive)",
             "  F             fork selected session",
@@ -1491,6 +1568,8 @@ class SessionApp:
         if self.query:
             title += f"find={self.query!r} "
         title += f"sort={self.first_sort_mode}/{self.sort_mode}{' desc' if self.sort_descending else ''} "
+        if getattr(self, "week_limit", 0):
+            title += f"weeks={self.week_limit} "
         _safe_addstr(self.stdscr, 0, 0, title, max(1, width - 1), curses.A_BOLD)
 
         list_height = max(1, height - 3)
@@ -1536,7 +1615,7 @@ class SessionApp:
 
         footer_attr = self._attr("error" if self.message_is_error else "prompt")
         footer = self.message or "ready"
-        shortcuts = "F:fork  E:edit  D:done  S:sort  C:config  X/T:throwaway  M:more  R:refresh  H:help  N:new session  Q:quit"
+        shortcuts = "1-4:weeks  F:fork  E:edit  D:done  S:sort  C:config  X/T:throwaway  M:more  R:refresh  H:help  N:new session  Q:quit"
         _safe_addstr(self.stdscr, max(0, height - 2), 0, footer, max(1, width - 1), footer_attr)
         _safe_addstr(self.stdscr, max(0, height - 1), 0, shortcuts, max(1, width - 1), curses.A_DIM)
         self.stdscr.refresh()
@@ -1809,6 +1888,8 @@ class SessionApp:
                 self._run_command(":config")
             elif key in (ord("r"), ord("R")):
                 self._refresh_sessions()
+            elif key in (ord("1"), ord("2"), ord("3"), ord("4")):
+                self._set_week_limit(int(chr(key)))
             elif key in (ord("x"), ord("X"), ord("t"), ord("T")):
                 self._toggle_throwaway()
             elif key in (ord("m"), ord("M")):
