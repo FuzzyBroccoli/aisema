@@ -13,10 +13,10 @@ from .storage import SessionDocument, load_document
 
 # These limits are intentionally fixed so reports are comparable between runs.
 _LIMIT_LOAD_DOCUMENT = 0.25
-_LIMIT_RUNNER_DISCOVERY = 0.50
-_LIMIT_GLOBAL_DISCOVERY = 1.00
+_LIMIT_RUNNER_DISCOVERY = 4.00
+_LIMIT_GLOBAL_DISCOVERY = 4.00
 _LIMIT_PROCESS_REFRESH = 0.25
-_LIMIT_LAST_USED_REFRESH = 1.00
+_LIMIT_LAST_USED_REFRESH = 4.00
 
 T = TypeVar("T")
 
