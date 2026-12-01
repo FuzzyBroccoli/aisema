@@ -1643,6 +1643,40 @@ class SessionManagerTests(unittest.TestCase):
         self.assertEqual(len(children), 2)
         self.assertIn("advisor", children)
         self.assertIn("worker Worker: Worker title", children)
+    def test_omp_acp_workers_attach_by_parent_session(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            parent = root / "sessions" / "project" / "parent.jsonl"
+            parent.parent.mkdir(parents=True)
+            parent.write_text(
+                json.dumps({"type": "session", "id": "parent-id"}) + "\n",
+                encoding="utf-8",
+            )
+            for folder, child_id in (
+                ("-acp-work-worker", "acp-worker"),
+                ("-tmp-acp-live-worker", "acp-live"),
+            ):
+                path = root / "sessions" / folder / f"{child_id}.jsonl"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(
+                    json.dumps({
+                        "type": "session",
+                        "id": child_id,
+                        "parentSession": str(parent),
+                    }) + "\n",
+                    encoding="utf-8",
+                )
+
+            with patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(root)}):
+                entries = discover_recent("all", runners=("omp",))
+
+        self.assertEqual([entry.session_id for entry in entries], ["parent-id"])
+        children = [
+            item[2] for item in entries[0].inspection_items if item[1] == "child"
+        ]
+        self.assertEqual(len(children), 2)
+        self.assertTrue(any("ACP worker acp-worker" in child for child in children))
+        self.assertTrue(any("ACP worker acp-live" in child for child in children))
 
 
 

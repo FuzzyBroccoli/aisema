@@ -30,17 +30,41 @@ def _session_root() -> Path:
     return _agent_root() / "sessions"
 
 def _parent_session_path(path: Path) -> Optional[Path]:
-    if path.name == _ADVISOR_SESSION_NAME or path.parent.name:
-        candidate = path.parent.parent / f"{path.parent.name}.jsonl"
-        try:
-            if candidate.is_file() and candidate.resolve() != path.resolve():
-                return candidate
-        except OSError:
-            return None
+    candidate = path.parent.parent / f"{path.parent.name}.jsonl"
+    try:
+        if candidate.is_file() and candidate.resolve() != path.resolve():
+            return candidate
+    except OSError:
+        return None
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(record, dict) or record.get("type") != "session":
+                    continue
+                parent = record.get("parentSession")
+                if not isinstance(parent, str) or not parent:
+                    continue
+                candidate = Path(parent).expanduser()
+                if candidate.is_file():
+                    return candidate
+    except (OSError, UnicodeError):
+        return None
     return None
 
 def _child_label(path: Path, item: DiscoveredSession) -> str:
-    role = "advisor" if path.name == _ADVISOR_SESSION_NAME else f"worker {path.stem}"
+    if path.name == _ADVISOR_SESSION_NAME:
+        role = "advisor"
+    elif any(
+        part.startswith(("-acp-work-", "-tmp-acp-live-"))
+        for part in path.parts
+    ):
+        role = f"ACP worker {path.stem}"
+    else:
+        role = f"worker {path.stem}"
     if item.description and item.description != "OMP session":
         return f"{role}: {item.description}"
     return role

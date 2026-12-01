@@ -73,10 +73,11 @@ Codex is discovered when the `codex` executable is installed. Aisema reads
 rollouts are identified from their filename and mtime only because Aisema
 does not include a zstd decoder. Codex uses the generic active-process and
 new-session flows.
-OMP advisor and worker JSONL files stored below a parent session are hidden from
-the main session list. Their child-session labels are attached to the parent
-session's `M` popup. The marker file `__advisor.jsonl` is always treated as an
-advisor child.
+OMP advisor, worker, and ACP worker JSONL files stored below or linked to a
+parent session are hidden from the main session list. Their child-session labels
+are attached to the parent session's `M` popup. The marker file
+`__advisor.jsonl` is always treated as an advisor child; ACP workers use the
+`-acp-work-*` and `-tmp-acp-live-*` storage prefixes.
 Cursor subagent JSONL files under `agent-transcripts/<session-id>/subagents/`
 are hidden from the main session list and attached to the parent session's `M`
 popup.

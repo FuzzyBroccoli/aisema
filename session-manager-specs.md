@@ -288,7 +288,7 @@ saved commands preserves their original executable and command text.
 - `copilot`: `~/.copilot/history-session-state` and `~/.copilot/sessions`, JSON files.
 - `cursor-agent`: `~/.cursor/projects/*/agent-transcripts/*/*.jsonl`; discovers only each session's `<id>.jsonl` as a top-level entry and attaches `subagents/*.jsonl` as `kind=child` inspection items.
 - `opencode`: first usable SQLite database at `~/.local/share/opencode/opencode.db` or `~/.config/opencode/opencode.db`; reads root sessions from `session`.
-- `omp`: `$PI_CODING_AGENT_DIR/sessions`, or `~/.omp/agent/sessions`; reads parent JSONL files, skips `__advisor.jsonl` and nested advisor/worker child files as top-level sessions, attaches those children to the parent inspection data, and joins recaps from `history.db.session_recaps`.
+- `omp`: `$PI_CODING_AGENT_DIR/sessions`, or `~/.omp/agent/sessions`; reads parent JSONL files, skips `__advisor.jsonl`, nested advisor/worker child files, and ACP worker files linked through `parentSession`, attaches those children to the parent inspection data, and joins recaps from `history.db.session_recaps`. ACP worker storage prefixes are `-acp-work-*` and `-tmp-acp-live-*`.
 - `goose`: `~/.local/share/goose/sessions` and `~/.config/goose/sessions`, including `sessions.db` and JSONL files.
 - `codex`: `$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl`, or `~/.codex/sessions/...`; recursively validates canonical JSONL and JSONL.zst rollout filenames.
 
