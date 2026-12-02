@@ -180,14 +180,16 @@ def _sort_entries(
         raise ValueError("sort must be date, none, original, id, command, description, or active")
 
     if first_mode == "status":
-        groups = [[] for _ in range(4)]
+        groups = [[] for _ in range(5)]
         for entry in entries:
             if entry.throwaway:
-                index = 3
+                index = 4
             elif entry.active:
                 index = 0
-            elif entry.done:
+            elif entry.waiting:
                 index = 2
+            elif entry.done:
+                index = 3
             else:
                 index = 1
             groups[index].append(entry)
@@ -400,6 +402,7 @@ class SessionApp:
                 ("hash", "color_runner_sessionid"),
                 ("command", "color_runner_parameters"),
                 ("description", "color_description"),
+                ("waiting", "color_description_waiting"),
                 ("done", "color_description_done"),
                 ("throwaway", "color_description_throwaway"),
                 ("selected", "color_selected"),
@@ -1607,7 +1610,15 @@ class SessionApp:
                     self._attr("description", selected),
                 )
             remaining = max(0, width - description_x - 1)
-            desc_role = "throwaway" if entry.throwaway else ("done" if entry.done else "description")
+            desc_role = (
+                "throwaway"
+                if entry.throwaway
+                else "done"
+                if entry.done
+                else "waiting"
+                if entry.waiting
+                else "description"
+            )
             if id(entry) in self.new_session_description_edits and not entry.session_id:
                 desc_role = "error"
             desc_attr = self._attr(desc_role, selected)
@@ -1615,7 +1626,7 @@ class SessionApp:
 
         footer_attr = self._attr("error" if self.message_is_error else "prompt")
         footer = self.message or "ready"
-        shortcuts = "1-4:weeks  F:fork  E:edit  D:done  S:sort  C:config  X/T:throwaway  M:more  R:refresh  H:help  N:new session  Q:quit"
+        shortcuts = "1-4:weeks  W:waiting  F:fork  E:edit  D:done  S:sort  C:config  X/T:throwaway  M:more  R:refresh  H:help  N:new session  Q:quit"
         _safe_addstr(self.stdscr, max(0, height - 2), 0, footer, max(1, width - 1), footer_attr)
         _safe_addstr(self.stdscr, max(0, height - 1), 0, shortcuts, max(1, width - 1), curses.A_DIM)
         self.stdscr.refresh()
@@ -1759,6 +1770,18 @@ class SessionApp:
             self.throwaway_visible.discard(id(entry))
         if self._save(entry, rebuild=False, materialize=not entry.temporary):
             self._set_message("throwaway marker toggled")
+    def _toggle_waiting(self) -> None:
+        entry = self._selected_entry()
+        if entry is None:
+            self._set_message("no session selected", True)
+            return
+        if not entry.parsed:
+            self._set_message("cannot change an unrecognized session line", True)
+            return
+        entry.toggle_waiting()
+        if self._save(entry, materialize=not entry.temporary):
+            self._set_message("waiting marker toggled")
+
 
     def _launch_selected(self) -> None:
         entry = self._selected_entry()
@@ -1890,6 +1913,8 @@ class SessionApp:
                 self._refresh_sessions()
             elif key in (ord("1"), ord("2"), ord("3"), ord("4")):
                 self._set_week_limit(int(chr(key)))
+            elif key in (ord("w"), ord("W")):
+                self._toggle_waiting()
             elif key in (ord("x"), ord("X"), ord("t"), ord("T")):
                 self._toggle_throwaway()
             elif key in (ord("m"), ord("M")):

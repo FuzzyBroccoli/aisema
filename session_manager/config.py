@@ -23,6 +23,7 @@ DEFAULTS: Dict[str, str] = {
     "color_runner_sessionid": "light_gray",
     "color_runner_parameters": "blue",
     "color_description": "white",
+    "color_description_waiting": "yellow",
     "color_description_done": "green",
     "color_description_throwaway": "blue",
     "color_selected": "cyan",

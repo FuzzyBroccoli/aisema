@@ -409,6 +409,7 @@ color_runner=pink
 color_runner_sessionid=light_gray
 color_runner_parameters=blue
 color_description=white
+color_description_waiting=yellow
 color_description_done=green
 color_description_throwaway=blue
 color_selected=cyan
@@ -424,6 +425,9 @@ Properties:
 - `show_throwaway=false` hides throwaway rows unless temporarily overridden by a local toggle.
 - `show_done=false` hides rows whose description ends with ` Done.`.
 - `sessions_file` selects the session log when `--file` is not supplied.
+- `first_day_of_week` selects the week boundary and `week_limit` controls the initial number of visible weeks; `0` shows all sessions.
+- `color_description_waiting` colors waiting descriptions.
+
 - `session_list_update_interval` controls active-session/list refreshes in seconds and accepts values from `0.001` through `600`.
 
 The config editor lists every known default key. It supports:
@@ -451,6 +455,7 @@ Shortcuts are case-insensitive unless noted:
 | `F` | Fork selected session using native fork, another runner, or referenced Markdown. |
 | `Ctrl-W` | Prompt for `:find`. |
 | `E` | Edit selected description. |
+| `W` | Toggle the `Waiting.` marker; adding done or throwaway removes the waiting marker. Waiting rows sort above done rows. |
 | `D` | Toggle done marker. |
 | `S` | Choose a first- or second-layer sort mode from a popup; press `S` in the popup to switch layers. |
 | `C` | Open configuration editor. |

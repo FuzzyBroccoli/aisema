@@ -146,7 +146,7 @@ For unknown executables, the generic `--resume`/`--session` forms remain support
 Unrecognized lines stay visible and searchable but cannot be launched. Recognized
 commands and their exact separating spaces survive description/marker edits.
 
-Descriptions ending in ` Done.` remain visible as completed history. Descriptions ending in ` Throwaway.` are hidden by default. Both markers may be combined as `Done. Throwaway.`.
+Descriptions ending in `Waiting.` are waiting sessions and render in `color_description_waiting`. Adding `Done.` or `Throwaway.` removes `Waiting.`. Descriptions ending in ` Done.` remain visible as completed history. Descriptions ending in ` Throwaway.` are hidden by default. Both markers may be combined as `Done. Throwaway.`.
 
 See [`session_format.md`](session_format.md) for the complete format and rendering specification.
 
@@ -250,6 +250,7 @@ Compressed Codex journals require the `zstd` executable.
 | `F` | Fork the selected session: native, full/compressed transfer, or a referenced Markdown file. |
 | `Ctrl-W` | Prompt for `:find`. |
 | `E` | Edit the selected description. |
+| `W` | Toggle the `Waiting.` marker. |
 | `D` | Toggle the done marker. |
 | `S` | Choose a sort mode; press `S` in the popup to switch sort layers. |
 | `C` | Open the configuration editor. |
@@ -303,6 +304,7 @@ color_runner=pink
 color_runner_sessionid=light_gray
 color_runner_parameters=blue
 color_description=white
+color_description_waiting=yellow
 color_description_done=green
 color_description_throwaway=blue
 color_selected=cyan
@@ -319,6 +321,8 @@ color_error=red
 Set `show_done=false` to remove entries whose description ends with ` Done.` from the session list. The default is `true`. `session_list_update_interval` controls active-session and pending-session list updates in seconds; it accepts values from `0.001` through `600` and defaults to `2`.
 
 `first_day_of_week` accepts monday through sunday and defines the start of a reporting week. `week_limit=0` shows all sessions; a positive value shows the current week and that many total weeks of history. Press `1`, `2`, `3`, or `4` to apply a temporary list filter for the current week plus the selected number of previous weeks. Expanding the range reuses cached discovery data when available and otherwise performs a fresh discovery.
+
+`color_description_waiting` controls the color of waiting sessions and defaults to yellow. Press `W` to toggle the `Waiting.` marker; adding `Done.` or `Throwaway.` removes `Waiting.`. Waiting sessions sort above done sessions.
 
 Use `C` or `:config` to edit settings interactively. Changing a value also activates a commented setting. Configuration changes are written atomically and reloaded live.
 

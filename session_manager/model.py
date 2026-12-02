@@ -6,9 +6,9 @@ import os
 import re
 from typing import Optional
 
-
 DONE_SUFFIX = " Done."
 THROWAWAY_SUFFIX = " Throwaway."
+WAITING_SUFFIX = " Waiting."
 DEFAULT_DATE_FORMAT = "%d.%m.%Y"
 
 _NAME_ID_RE = re.compile(r"(?:^|\s)--name(?:\s+|=)(\S+)")
@@ -56,9 +56,12 @@ class SessionEntry:
         return self.description
 
     @property
+    def waiting(self) -> bool:
+        return self._description_without_throwaway.endswith(WAITING_SUFFIX)
+
+    @property
     def done(self) -> bool:
         return self._description_without_throwaway.endswith(DONE_SUFFIX)
-
     @property
     def runner(self) -> str:
         from .runner_registry import get_registry
@@ -99,6 +102,8 @@ class SessionEntry:
         self._dirty = True
 
     def toggle_done(self) -> None:
+        if self.waiting:
+            self.description = self.description[: -len(WAITING_SUFFIX)]
         if self.throwaway:
             body = self._description_without_throwaway
             if self.done:
@@ -113,10 +118,22 @@ class SessionEntry:
         self._dirty = True
 
     def toggle_throwaway(self) -> None:
+        if self.waiting:
+            self.description = self.description[: -len(WAITING_SUFFIX)]
         if self.throwaway:
             self.description = self._description_without_throwaway
         else:
             self.description = f"{self.description}{THROWAWAY_SUFFIX}"
+        self._dirty = True
+
+    def toggle_waiting(self) -> None:
+        if self.waiting:
+            self.description = self.description[: -len(WAITING_SUFFIX)]
+        else:
+            body = self._description_without_throwaway
+            if self.done:
+                body = body[: -len(DONE_SUFFIX)]
+            self.description = f"{body}{WAITING_SUFFIX}"
         self._dirty = True
 
     def mark_done(self) -> None:

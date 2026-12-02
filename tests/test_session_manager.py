@@ -977,6 +977,7 @@ class SessionManagerTests(unittest.TestCase):
             "hash",
             "command",
             "description",
+            "waiting",
             "done",
             "throwaway",
             "selected",
