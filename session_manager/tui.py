@@ -380,6 +380,7 @@ class SessionApp:
         self.refresh_count = 0
         self.show_last_used_date = config.show_last_used_date
         self.week_limit = config.week_limit
+        self.week_include_new = True
         self.discovery_cache: Optional[list[SessionEntry]] = None
         self.color_pairs: dict[str, int] = {}
         self._setup_colors()
@@ -456,13 +457,20 @@ class SessionApp:
         self.document.add_discovered(additions)
 
     def _set_week_limit(self, week_limit: int) -> None:
-        self.week_limit = week_limit
+        if week_limit == self.week_limit:
+            self.week_include_new = not self.week_include_new
+        else:
+            self.week_limit = week_limit
+            self.week_include_new = True
         self._ensure_week_data()
         current = self._selected_entry()
         self.rebuild(current)
-        self._set_message(f"showing {week_limit} week{'s' if week_limit != 1 else ''}")
+        suffix = "" if self.week_include_new else " (N sessions hidden)"
+        self._set_message(f"showing {week_limit} week{'s' if week_limit != 1 else ''}{suffix}")
 
     def _week_visible(self, entry: SessionEntry) -> bool:
+        if entry.source != "file":
+            return getattr(self, "week_include_new", True)
         return timestamp_in_week(
             entry.last_used_ns,
             self.config.first_day_of_week,
@@ -647,6 +655,7 @@ class SessionApp:
         self.config = load_config(self.config.path)
         self.show_last_used_date = self.config.show_last_used_date
         self.week_limit = self.config.week_limit
+        self.week_include_new = True
         if self.show_last_used_date or self.week_limit:
             refresh_last_used(self.document.entries)
         if self.week_limit:

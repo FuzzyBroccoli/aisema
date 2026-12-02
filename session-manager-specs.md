@@ -451,7 +451,7 @@ Shortcuts are case-insensitive unless noted:
 | Up/Down | Move selection. |
 | Page Up/Page Down | Move one screen. |
 | Home/End | Jump to first/last row. |
-| `1` / `2` / `3` / `4` | Show the current week plus zero through three previous weeks. Week boundaries use `first_day_of_week`; the configured `week_limit` is the initial filter. |
+| `1` / `2` / `3` / `4` | Show the current week plus zero through three previous weeks. Week boundaries use `first_day_of_week`; the configured `week_limit` is the initial filter. N-marked sessions remain visible; pressing the same number toggles them hidden or visible. |
 | `F` | Fork selected session using native fork, another runner, or referenced Markdown. |
 | `Ctrl-W` | Prompt for `:find`. |
 | `E` | Edit selected description. |

@@ -75,6 +75,24 @@ class WeekFilterTests(unittest.TestCase):
         discover.assert_called_once_with("all", runners=("omp",))
         self.assertEqual(len(document.entries), 1)
 
+    def test_week_filter_keeps_new_sessions_until_toggled(self) -> None:
+        entry = SessionEntry(
+            raw="omp --resume id Session",
+            command="omp --resume id",
+            separator=" ",
+            description="Session",
+            line_number=1,
+            source="discovered",
+        )
+        app = object.__new__(SessionApp)
+        app.week_limit = 1
+        app.week_include_new = True
+        app.config = Config(DEFAULTS, Path("config"))
+
+        self.assertTrue(app._week_visible(entry))
+        app.week_include_new = False
+        self.assertFalse(app._week_visible(entry))
+
     def test_shortcut_sets_week_limit(self) -> None:
         entry = SessionEntry(
             raw="omp --resume id Session",
@@ -85,6 +103,7 @@ class WeekFilterTests(unittest.TestCase):
         )
         app = object.__new__(SessionApp)
         app.week_limit = 0
+        app.week_include_new = True
         app.discovery_cache = []
         app.config = Config(DEFAULTS, Path("config"))
         app.visible = [entry]
@@ -97,6 +116,10 @@ class WeekFilterTests(unittest.TestCase):
 
         self.assertEqual(app.week_limit, 4)
         self.assertEqual(app.message, "showing 4 weeks")
+        self.assertTrue(app.week_include_new)
+        app._set_week_limit(4)
+        self.assertFalse(app.week_include_new)
+        self.assertEqual(app.message, "showing 4 weeks (N sessions hidden)")
 
 
 if __name__ == "__main__":

@@ -320,9 +320,7 @@ color_error=red
 
 Set `show_done=false` to remove entries whose description ends with ` Done.` from the session list. The default is `true`. `session_list_update_interval` controls active-session and pending-session list updates in seconds; it accepts values from `0.001` through `600` and defaults to `2`.
 
-`first_day_of_week` accepts monday through sunday and defines the start of a reporting week. `week_limit=0` shows all sessions; a positive value shows the current week and that many total weeks of history. Press `1`, `2`, `3`, or `4` to apply a temporary list filter for the current week plus the selected number of previous weeks. Expanding the range reuses cached discovery data when available and otherwise performs a fresh discovery.
-
-`color_description_waiting` controls the color of waiting sessions and defaults to yellow. Press `W` to toggle the `Waiting.` marker; adding `Done.` or `Throwaway.` removes `Waiting.`. Waiting sessions sort above done sessions.
+`first_day_of_week` accepts monday through sunday and defines the start of a reporting week. `week_limit=0` shows all sessions; a positive value shows the current week and that many total weeks of history. Press `1`, `2`, `3`, or `4` to apply a temporary list filter for the current week plus the selected number of previous weeks. New (`N`) sessions remain visible; press the same number again to hide or restore them. Expanding the range reuses cached discovery data when available and otherwise performs a fresh discovery.
 
 Use `C` or `:config` to edit settings interactively. Changing a value also activates a commented setting. Configuration changes are written atomically and reloaded live.
 
