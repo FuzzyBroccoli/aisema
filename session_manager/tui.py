@@ -461,7 +461,7 @@ class SessionApp:
             self.week_include_new = not self.week_include_new
         else:
             self.week_limit = week_limit
-            self.week_include_new = True
+            self.week_include_new = False
         self._ensure_week_data()
         current = self._selected_entry()
         self.rebuild(current)
