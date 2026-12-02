@@ -472,7 +472,13 @@ class SessionApp:
         if entry.source != "file":
             if entry.active:
                 return True
-            return getattr(self, "week_include_new", True)
+            if not getattr(self, "week_include_new", True):
+                return False
+            return timestamp_in_week(
+                entry.last_used_ns,
+                self.config.first_day_of_week,
+                self.week_limit,
+            )
         return timestamp_in_week(
             entry.last_used_ns,
             self.config.first_day_of_week,

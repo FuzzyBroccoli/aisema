@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 import tempfile
 import unittest
@@ -75,25 +75,41 @@ class WeekFilterTests(unittest.TestCase):
         discover.assert_called_once_with("all", runners=("omp",))
         self.assertEqual(len(document.entries), 1)
 
-    def test_week_filter_keeps_new_sessions_until_toggled(self) -> None:
-        entry = SessionEntry(
-            raw="omp --resume id Session",
+    def test_week_filter_applies_to_inactive_new_sessions(self) -> None:
+        def timestamp(day: date) -> int:
+            return int(datetime.combine(day, datetime.min.time()).timestamp() * 1_000_000_000)
+
+        current = SessionEntry(
+            raw="omp --resume id Current",
             command="omp --resume id",
             separator=" ",
-            description="Session",
+            description="Current",
             line_number=1,
             source="discovered",
+            last_used_ns=timestamp(date.today()),
+        )
+        old = SessionEntry(
+            raw="omp --resume old Old",
+            command="omp --resume old",
+            separator=" ",
+            description="Old",
+            line_number=2,
+            source="discovered",
+            last_used_ns=timestamp(date.today() - timedelta(days=14)),
         )
         app = object.__new__(SessionApp)
         app.week_limit = 1
         app.week_include_new = True
         app.config = Config(DEFAULTS, Path("config"))
 
-        self.assertTrue(app._week_visible(entry))
+        self.assertTrue(app._week_visible(current))
+        self.assertFalse(app._week_visible(old))
         app.week_include_new = False
-        self.assertFalse(app._week_visible(entry))
-        entry.active = True
-        self.assertTrue(app._week_visible(entry))
+        self.assertFalse(app._week_visible(current))
+        current.active = True
+        old.active = True
+        self.assertTrue(app._week_visible(current))
+        self.assertTrue(app._week_visible(old))
 
     def test_shortcut_sets_week_limit(self) -> None:
         entry = SessionEntry(
