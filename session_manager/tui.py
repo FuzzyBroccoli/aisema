@@ -15,7 +15,7 @@ from .model import SessionEntry
 from .discovery import available_harnesses, discover_recent, refresh_last_used
 from .week_filter import timestamp_in_week
 from .forking import job_command, prepare_job
-from .runner_api import DiscoveredSession, SessionContent
+from .runner_api import SessionContent
 from .session_context import markdown_files
 from .runner_registry import get_registry
 from . import process, tmux
@@ -380,7 +380,7 @@ class SessionApp:
         self.refresh_count = 0
         self.show_last_used_date = config.show_last_used_date
         self.week_limit = config.week_limit
-        self.discovery_cache: Optional[list[DiscoveredSession]] = None
+        self.discovery_cache: Optional[list[SessionEntry]] = None
         self.color_pairs: dict[str, int] = {}
         self._setup_colors()
         if self.show_last_used_date or self.week_limit:
@@ -453,22 +453,7 @@ class SessionApp:
                 self.week_limit,
             )
         ]
-        self.document.add_discovered(
-            [
-                SessionEntry(
-                    raw=f"{item.resume_command} {item.description}",
-                    command=item.resume_command,
-                    separator=" ",
-                    description=item.description,
-                    line_number=0,
-                    source="discovered",
-                    last_used_ns=item.updated_ns,
-                    user_queries=list(item.user_queries),
-                    inspection_items=list(item.inspection_items),
-                )
-                for item in additions
-            ]
-        )
+        self.document.add_discovered(additions)
 
     def _set_week_limit(self, week_limit: int) -> None:
         self.week_limit = week_limit

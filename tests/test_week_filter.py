@@ -4,11 +4,10 @@ from datetime import date, datetime
 from pathlib import Path
 import tempfile
 import unittest
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from session_manager.config import Config, DEFAULTS, load_config
-from session_manager.model import SessionEntry
+from session_manager.model import SessionEntry, parse_line
 from session_manager.storage import SessionDocument
 from session_manager.tui import SessionApp
 from session_manager.week_filter import timestamp_in_week, week_bounds
@@ -60,14 +59,9 @@ class WeekFilterTests(unittest.TestCase):
                 datetime.combine(date.today(), datetime.min.time()).timestamp()
                 * 1_000_000_000
             )
-            item = SimpleNamespace(
-                last_used_ns=timestamp,
-                resume_command="omp --resume cached",
-                description="Cached session",
-                user_queries=(),
-                updated_ns=timestamp,
-                inspection_items=(),
-            )
+            item = parse_line("omp --resume cached Cached session", 1)
+            assert item is not None
+            item.last_used_ns = timestamp
             app = object.__new__(SessionApp)
             app.document = document
             app.config = Config(DEFAULTS, path)
