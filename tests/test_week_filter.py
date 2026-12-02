@@ -138,6 +138,10 @@ class WeekFilterTests(unittest.TestCase):
         app._set_week_limit(4)
         self.assertTrue(app.week_include_new)
         self.assertEqual(app.message, "showing 4 weeks")
+        app._set_week_limit(0)
+        self.assertEqual(app.week_limit, 0)
+        self.assertTrue(app.week_include_new)
+        self.assertEqual(app.message, "showing 0 weeks")
 
 
 if __name__ == "__main__":

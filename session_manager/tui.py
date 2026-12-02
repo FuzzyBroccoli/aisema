@@ -457,7 +457,10 @@ class SessionApp:
         self.document.add_discovered(additions)
 
     def _set_week_limit(self, week_limit: int) -> None:
-        if week_limit == self.week_limit:
+        if week_limit == 0:
+            self.week_limit = 0
+            self.week_include_new = True
+        elif week_limit == self.week_limit:
             self.week_include_new = not self.week_include_new
         else:
             self.week_limit = week_limit
@@ -1913,7 +1916,7 @@ class SessionApp:
                 self._run_command(":config")
             elif key in (ord("r"), ord("R")):
                 self._refresh_sessions()
-            elif key in (ord("1"), ord("2"), ord("3"), ord("4")):
+            elif key in (ord("0"), ord("1"), ord("2"), ord("3"), ord("4")):
                 self._set_week_limit(int(chr(key)))
             elif key in (ord("w"), ord("W")):
                 self._toggle_waiting()
