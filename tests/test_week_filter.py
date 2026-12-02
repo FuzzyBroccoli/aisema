@@ -92,6 +92,8 @@ class WeekFilterTests(unittest.TestCase):
         self.assertTrue(app._week_visible(entry))
         app.week_include_new = False
         self.assertFalse(app._week_visible(entry))
+        entry.active = True
+        self.assertTrue(app._week_visible(entry))
 
     def test_shortcut_sets_week_limit(self) -> None:
         entry = SessionEntry(

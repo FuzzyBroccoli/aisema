@@ -470,6 +470,8 @@ class SessionApp:
 
     def _week_visible(self, entry: SessionEntry) -> bool:
         if entry.source != "file":
+            if entry.active:
+                return True
             return getattr(self, "week_include_new", True)
         return timestamp_in_week(
             entry.last_used_ns,
