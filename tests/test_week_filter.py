@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -110,6 +111,36 @@ class WeekFilterTests(unittest.TestCase):
         old.active = True
         self.assertTrue(app._week_visible(current))
         self.assertTrue(app._week_visible(old))
+
+    def test_rebuild_selects_new_session_in_current_week(self) -> None:
+        entry = SessionEntry(
+            raw="omp New session",
+            command="omp",
+            separator=" ",
+            description="New session",
+            line_number=0,
+            source="temporary",
+            last_used_ns=time.time_ns(),
+        )
+        app = object.__new__(SessionApp)
+        app.document = SessionDocument(Path("sessions"), [], True)
+        app.document.add_temporary(entry)
+        app.config = Config(DEFAULTS, Path("config"))
+        app.week_limit = 1
+        app.week_include_new = True
+        app.query = ""
+        app.visible = []
+        app.selected = 0
+        app.scroll_top = 0
+        app.throwaway_visible = set()
+        app.first_sort_mode = "status"
+        app.sort_mode = "date"
+        app.sort_descending = False
+        app.stdscr = type("Window", (), {"getmaxyx": lambda self: (24, 80)})()
+        app.rebuild(entry)
+
+        self.assertEqual(app.visible, [entry])
+        self.assertEqual(app.selected, 0)
 
     def test_shortcut_sets_week_limit(self) -> None:
         entry = SessionEntry(

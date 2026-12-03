@@ -1194,6 +1194,7 @@ class SessionApp:
             description=f"{workdir.name or workdir}: New {runner} session",
             line_number=0,
             source="temporary",
+            last_used_ns=time.time_ns(),
         )
         self._remember_new_session(entry)
         self.document.add_temporary(entry)
