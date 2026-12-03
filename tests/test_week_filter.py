@@ -127,7 +127,7 @@ class WeekFilterTests(unittest.TestCase):
         app.document.add_temporary(entry)
         app.config = Config(DEFAULTS, Path("config"))
         app.week_limit = 1
-        app.week_include_new = True
+        app.week_include_new = False
         app.query = ""
         app.visible = []
         app.selected = 0

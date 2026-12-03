@@ -473,7 +473,7 @@ class SessionApp:
 
     def _week_visible(self, entry: SessionEntry) -> bool:
         if entry.source != "file":
-            if entry.active:
+            if entry.active or entry.source == "temporary":
                 return True
             if not getattr(self, "week_include_new", True):
                 return False
