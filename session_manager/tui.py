@@ -1148,6 +1148,13 @@ class SessionApp:
         except (OSError, ValueError) as exc:
             self._set_message(f"refresh failed: {exc}", True)
             return
+        snapshot = process.scan_processes()
+        active_discovered = [
+            item
+            for runner in get_registry().all()
+            for item in runner.discover_active(snapshot)
+        ]
+        discovered = [*active_discovered, *discovered]
         known = {
             (entry.runner, entry.session_id)
             for entry in self.document.entries

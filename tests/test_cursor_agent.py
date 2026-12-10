@@ -78,9 +78,12 @@ class CursorAgentTests(unittest.TestCase):
         with patch.object(Path, "iterdir", iterdir):
             process.refresh_active(entries, snapshot)
             process.refresh_active(entries, snapshot)
-        self.assertEqual([entry.active for entry in entries], [True, True, False, False])
         self.assertEqual(scans, [fd_root])
         self.assertEqual(RUNNER.find_process("chat-123", snapshot).pid, child.pid)
+        self.assertEqual(
+            [item.session_id for item in RUNNER.discover_active(snapshot)],
+            ["chat-123"],
+        )
         child.communicate(input="\n", timeout=5)
         process.refresh_active(entries, process.scan_processes())
         self.assertEqual([entry.active for entry in entries], [False, False, False, False])

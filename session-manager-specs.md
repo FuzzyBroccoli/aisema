@@ -464,7 +464,7 @@ Shortcuts are case-insensitive unless noted:
 | `C` | Open configuration editor. |
 | `X` / `T` | Toggle throwaway marker. |
 | `M` | Show full description plus ordered recaps and user queries; the opening page includes the latest recap when available, Up/Down move one item, Page Up/Page Down skip five items, `M` moves down and closes at the last item, and `q`/Escape closes the popup. |
-| `R` | Refresh discovery by requesting five sessions beyond the amount currently loaded in the session list. |
+| `R` | Refresh discovery by requesting five sessions beyond the amount currently loaded in the session list, and add Cursor Agent sessions identified from active `agent`/`cursor-agent` processes and their open chat stores. |
 | `H` | Show help. |
 | Enter | Launch or focus selected session. |
 | `Q` | Quit. |

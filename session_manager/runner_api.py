@@ -111,6 +111,9 @@ class Runner(ABC):
     @abstractmethod
     def discover(self) -> list[DiscoveredSession]:
         """Read this runner's store; skip expected missing/malformed records."""
+    def discover_active(self, snapshot: ProcessSnapshot) -> list[DiscoveredSession]:
+        """Return sessions that are identifiable from active runner processes."""
+        return []
 
     def find_process(
         self, session_id: str, snapshot: ProcessSnapshot

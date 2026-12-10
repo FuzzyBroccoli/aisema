@@ -4,9 +4,10 @@ from dataclasses import replace
 import os
 from pathlib import Path
 import shutil
+import time
 from typing import TYPE_CHECKING
 from ..runner_api import DiscoveredSession, NativeFork, Runner, SessionContent, SummaryCommand
-from ..runner_helpers import generic_json_session
+from ..runner_helpers import generic_json_session, make_session
 from ..runner_commands import context_instruction
 
 RUNNER_API_VERSION = 1
@@ -106,6 +107,16 @@ class CursorAgentRunner(Runner):
         if self.name not in snapshot.runner_data:
             snapshot.runner_data[self.name] = self._fd_session_processes(snapshot)
         return snapshot.runner_data[self.name].get(session_id)
+
+    def discover_active(self, snapshot: ProcessSnapshot) -> list[DiscoveredSession]:
+        if self.name not in snapshot.runner_data:
+            snapshot.runner_data[self.name] = self._fd_session_processes(snapshot)
+        sessions = snapshot.runner_data[self.name]
+        now = time.time_ns()
+        return [
+            make_session(self, None, session_id, "Cursor Agent session", now)
+            for session_id in sorted(sessions)
+        ]
 
     def discover(self) -> list[DiscoveredSession]:
         root = Path.home() / ".cursor" / "projects"
