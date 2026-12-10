@@ -17,7 +17,7 @@ from session_manager.runner_registry import load_registry
 from session_manager.runners.copilot import RUNNER as COPILOT_RUNNER
 from session_manager.runners.codex import RUNNER as CODEX_RUNNER
 from session_manager.runners.cursor_agent import RUNNER as CURSOR_RUNNER, clean_prompt
-from session_manager.model import parse_line
+from session_manager.model import SessionEntry, parse_line
 from session_manager.process import ProcessMatch, find_process, iter_processes, refresh_active
 from session_manager.storage import load_document
 from session_manager import tmux
@@ -1324,10 +1324,32 @@ class SessionManagerTests(unittest.TestCase):
             self.assertFalse(config.show_done)
             self.assertTrue(config.show_last_used_date)
             self.assertEqual(config.get("date_format"), "%Y-%m-%d")
+            path.write_text("display_command=single-char\n", encoding="utf-8")
+            config = load_config(path)
+            self.assertTrue(config.single_char_commands)
+            self.assertFalse(config.emoji_commands)
+            path.write_text("display_command=emoji\n", encoding="utf-8")
+            config = load_config(path)
+            self.assertTrue(config.emoji_commands)
+            self.assertFalse(config.single_char_commands)
             path.write_text("display_command=none\n", encoding="utf-8")
             config = load_config(path)
             self.assertTrue(config.hide_commands)
             self.assertIn("# color_runner_parameters=blue", path.read_text(encoding="utf-8"))
+
+    def test_compact_command_modes_hide_session_identity(self) -> None:
+        entry = SessionEntry(
+            raw="omp --resume abc123 Session",
+            command="omp --resume abc123",
+            separator=" ",
+            description="Session",
+            line_number=1,
+        )
+        app = object.__new__(SessionApp)
+        app.config = Config({**DEFAULTS, "display_command": "single-char"}, Path("config"))
+        self.assertEqual(app._command_text(entry), "o")
+        app.config = Config({**DEFAULTS, "display_command": "emoji"}, Path("config"))
+        self.assertEqual(app._command_text(entry), "π")
     def test_session_list_update_interval_accepts_bounded_numbers(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "config"

@@ -15,6 +15,7 @@ class OpencodeRunner(Runner):
     name = "opencode"
     command_names = ("opencode",)
     order = 3
+    display_symbol = "◉"
 
     def resume_command(self, session_id: str) -> str:
         return f"opencode --session {session_id}"

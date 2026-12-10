@@ -44,6 +44,7 @@ class GooseRunner(Runner):
     command_names = ("goose",)
     order = 5
     new_session_key = "g"
+    display_symbol = "🪿"
 
     def resume_command(self, session_id: str) -> str:
         return f"goose session resume --name {session_id}"

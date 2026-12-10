@@ -316,6 +316,8 @@ color_error=red
 
 - `full`: display the complete resume command.
 - `short`: display the runner and final hyphen-separated session-ID component.
+- `single-char`: display only the runner's new-session shortcut character; if no explicit shortcut exists, use the first runner character.
+- `emoji`: display only the runner's configured one-character Unicode symbol; `omp` uses `π`.
 - `none`: hide the command column.
 
 Set `show_done=false` to remove entries whose description ends with ` Done.` from the session list. The default is `true`. `session_list_update_interval` controls active-session and pending-session list updates in seconds; it accepts values from `0.001` through `600` and defaults to `2`.

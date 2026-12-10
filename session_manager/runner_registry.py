@@ -59,6 +59,9 @@ class RunnerRegistry:
             or shortcut not in "abcdefghijklmnopqrstuvwxyz"
         ):
             fail("new_session_key must be None or one lowercase ASCII letter")
+        symbol = getattr(runner, "display_symbol", None)
+        if symbol is not None and (not isinstance(symbol, str) or len(symbol) != 1):
+            fail("display_symbol must be None or one Unicode character")
         try:
             new_command = runner.new_session_command()
         except Exception as exc:

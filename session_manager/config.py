@@ -45,6 +45,14 @@ class Config:
         return self.get("display_command").lower() == "short"
 
     @property
+    def single_char_commands(self) -> bool:
+        return self.get("display_command").lower() == "single-char"
+
+    @property
+    def emoji_commands(self) -> bool:
+        return self.get("display_command").lower() == "emoji"
+
+    @property
     def hide_commands(self) -> bool:
         return self.get("display_command").lower() == "none"
 
@@ -85,7 +93,7 @@ def _commented_defaults() -> str:
     lines = [
         "# Aisema configuration",
         "# Values use key=value syntax.",
-        "# display_command accepts full, short, or none.",
+        "# display_command accepts full, short, single-char, emoji, or none.",
     ]
     lines.extend(f"# {key}={value}" for key, value in DEFAULTS.items())
     return "\n".join(lines) + "\n"
@@ -127,7 +135,7 @@ def load_config(path: Path) -> Config:
 
     merged = dict(DEFAULTS)
     merged.update(values)
-    if merged["display_command"].lower() not in {"full", "short", "none"}:
+    if merged["display_command"].lower() not in {"full", "short", "single-char", "emoji", "none"}:
         merged["display_command"] = DEFAULTS["display_command"]
     if merged["show_throwaway"].lower() not in {"1", "true", "yes", "on", "0", "false", "no", "off"}:
         merged["show_throwaway"] = DEFAULTS["show_throwaway"]

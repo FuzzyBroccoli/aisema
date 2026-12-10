@@ -391,7 +391,7 @@ The loader:
 - Treats `#` and `;` entries as comments.
 - Appends missing known defaults as comments.
 - Merges active values over `DEFAULTS`.
-Normalizes invalid `display_command`, `show_throwaway`, `show_done`, and `session_list_update_interval` values to their defaults; invalid `first_day_of_week` values default to monday, and negative or non-integer `week_limit` values default to 0. An empty `sessions_file` uses its default. `session_list_update_interval` accepts numeric values from `0.001` through `600` seconds.
+Normalizes invalid `display_command`, `show_throwaway`, `show_done`, and `session_list_update_interval` values to their defaults; invalid `first_day_of_week` values default to monday, and negative or non-integer `week_limit` values default to 0. An empty `sessions_file` uses its default. `session_list_update_interval` accepts numeric values from `0.001` through `600` seconds. Valid `display_command` values are `full`, `short`, `single-char`, `emoji`, and `none`.
 
 Current defaults:
 
@@ -420,6 +420,8 @@ color_error=red
 Properties:
 
 - `display_command=short` enables short command display.
+- `display_command=single-char` shows one runner shortcut character and omits the command and session ID; runners without explicit shortcuts use their first name character.
+- `display_command=emoji` shows one configured Unicode symbol per runner and omits the command and session ID; the built-in `omp` symbol is `π`.
 - `display_command=none` hides the command column; descriptions begin after the status slots and optional date column.
 - Boolean properties recognize `1`, `true`, `yes`, and `on` as true; corresponding false forms are accepted for the loader/UI behavior.
 - `show_throwaway=false` hides throwaway rows unless temporarily overridden by a local toggle.

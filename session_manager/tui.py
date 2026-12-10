@@ -689,7 +689,7 @@ class SessionApp:
         assert self.config_editor is not None
         key = self.config_editor.lines[index].key
         if key == "display_command":
-            return ["full", "short", "none"]
+            return ["full", "short", "single-char", "emoji", "none"]
         if key == "first_day_of_week":
             return [
                 "monday",
@@ -1369,7 +1369,7 @@ class SessionApp:
             )
             example_rows = examples[:example_count]
             command_texts = [
-                entry.short_command if self.config.short_commands else entry.command
+                self._command_text(entry)
                 for entry, _ in example_rows
             ] if not self.config.hide_commands else [""]
             date_texts = [
@@ -1513,6 +1513,24 @@ class SessionApp:
             _safe_addstr(self.stdscr, offset, 0, line, max(1, width - 1))
         _safe_addstr(self.stdscr, max(0, height - 1), 0, "q/Esc close help", max(1, width - 1), curses.A_DIM)
 
+    def _command_text(self, entry: SessionEntry) -> str:
+        if self.config.single_char_commands or self.config.emoji_commands:
+            runner = get_registry().get(entry.runner)
+            if self.config.single_char_commands:
+                candidate = getattr(runner, "new_session_key", None)
+                if candidate:
+                    return candidate
+                source = runner.name if runner is not None else entry.command
+                return next((char for char in source.lower() if char.isalpha()), "?")
+            symbol = getattr(runner, "display_symbol", None)
+            if symbol:
+                return symbol
+            source = runner.name if runner is not None else entry.command
+            return next(iter(source), "?")
+        if self.config.short_commands:
+            return entry.short_command
+        return entry.command
+
     def _draw_command(
         self,
         y: int,
@@ -1525,7 +1543,7 @@ class SessionApp:
         if width <= 0:
             return
         if text is None:
-            text = entry.short_command if self.config.short_commands else entry.command
+            text = self._command_text(entry)
         runner_end = len(text.split(" ", 1)[0])
         session_id = entry.short_session_id if self.config.short_commands else entry.session_id
         hash_start = text.find(session_id) if session_id else -1
@@ -1582,9 +1600,8 @@ class SessionApp:
         _safe_addstr(self.stdscr, 0, 0, title, max(1, width - 1), curses.A_BOLD)
 
         list_height = max(1, height - 3)
-        short_commands = self.config.short_commands
         command_texts = [
-            entry.short_command if short_commands else entry.command
+            self._command_text(entry)
             for entry in self.visible
         ] if not self.config.hide_commands else ["" for _ in self.visible]
         date_format = self.config.get("date_format")

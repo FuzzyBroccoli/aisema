@@ -27,6 +27,7 @@ class CursorAgentRunner(Runner):
     command_names = ('cursor-agent', 'agent')
     order = 2
     new_session_key = "c"
+    display_symbol = "⌖"
 
     def is_available(self) -> bool:
         return any(shutil.which(name) is not None for name in self.command_names)

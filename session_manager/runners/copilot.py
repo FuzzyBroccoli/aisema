@@ -12,6 +12,7 @@ class CopilotRunner(Runner):
     name = 'copilot'
     command_names = ('copilot',)
     order = 0
+    display_symbol = "✈"
 
     def session_content(self, session_id: str) -> SessionContent:
         from ..session_context import content_from_text

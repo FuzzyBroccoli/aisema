@@ -95,7 +95,7 @@ class Runner(ABC):
     order: int = 100
     hidden_when_available: tuple[str, ...] = ()
     new_session_key: str | None = None
-
+    display_symbol: str | None = None
     def is_available(self) -> bool:
         return shutil.which(self.command_names[0]) is not None
 

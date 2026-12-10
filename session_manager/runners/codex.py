@@ -98,6 +98,7 @@ class CodexRunner(Runner):
     name = "codex"
     command_names = ("codex",)
     order = 6
+    display_symbol = "✦"
 
     def resume_command(self, session_id: str) -> str:
         return f"codex resume {session_id}"
