@@ -108,7 +108,10 @@ class CursorAgentTests(unittest.TestCase):
         store = self.store("new-chat")
         child = self.start_process("agent", [])
         snapshot = process.scan_processes()
-        self.assertIsNone(RUNNER.find_process("new-chat", snapshot))
+        entry = parse_line("agent --resume=new-chat Pending", 1)
+        assert entry is not None
+        process.refresh_active([entry], snapshot)
+        self.assertTrue(entry.active)
         self.assertEqual(snapshot.runner_data[RUNNER.name], {})
         child.communicate(input="\n", timeout=5)
         (self.home / "agent").unlink()

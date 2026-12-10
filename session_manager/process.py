@@ -93,7 +93,14 @@ def find_process(
         if not session_id:
             find_without_id = getattr(owner, "find_process_without_id", None)
             return find_without_id(current_snapshot) if find_without_id is not None else None
-        return owner.find_process(session_id, current_snapshot)
+        match = owner.find_process(session_id, current_snapshot)
+        if match is not None:
+            return match
+        if os.path.basename(entry.command.split()[0]) == "agent":
+            processes = current_snapshot.by_runner.get("agent", ())
+            if len(processes) == 1:
+                return processes[0]
+        return None
     if not session_id:
         return None
     return match_argv_process((runner,), session_id, current_snapshot)
