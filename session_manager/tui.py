@@ -1135,19 +1135,18 @@ class SessionApp:
                 getattr(self, "new_session_workdirs", {}).pop(id(entry), None)
                 self._set_message("description saved")
 
-    def _refresh_sessions(self) -> None:
-        self._refresh_new_sessions()
+    def _refresh_discovered_sessions(self, report_errors: bool = False) -> int:
         loaded_count = len(self.document.entries)
-        self.refresh_count = loaded_count + 5
-        current = self._selected_entry()
         try:
             discovered = discover_recent(
-                self.refresh_count,
+                loaded_count + 5,
                 runners=available_harnesses(),
             )
         except (OSError, ValueError) as exc:
-            self._set_message(f"refresh failed: {exc}", True)
-            return
+            if report_errors:
+                self._set_message(f"refresh failed: {exc}", True)
+                return -1
+            return 0
         known = {
             (entry.runner, entry.session_id)
             for entry in self.document.entries
@@ -1159,7 +1158,17 @@ class SessionApp:
             if not entry.session_id or (entry.runner, entry.session_id) not in known
         ][:5]
         self.document.add_discovered(additions)
-        self.discovery_cache = None
+        if additions:
+            self.discovery_cache = None
+        return len(additions)
+
+    def _refresh_sessions(self) -> None:
+        self._refresh_new_sessions()
+        self.refresh_count = len(self.document.entries) + 5
+        current = self._selected_entry()
+        additions = self._refresh_discovered_sessions(report_errors=True)
+        if additions < 0:
+            return
         if self.week_limit:
             self._ensure_week_data()
         self._refresh_active()
@@ -1167,7 +1176,7 @@ class SessionApp:
             refresh_last_used(self.document.entries)
         self.last_active_refresh = time.monotonic()
         self.rebuild(current)
-        self._set_message(f"refreshed {len(additions)} sessions; requested {self.refresh_count}")
+        self._set_message(f"refreshed {additions} sessions; requested {self.refresh_count}")
 
 
     def _new_session(self) -> None:
@@ -1578,7 +1587,7 @@ class SessionApp:
             and now - self.last_active_refresh >= self.config.session_list_update_interval
         ):
             self._refresh_new_sessions()
-            self._refresh_active()
+            self._refresh_discovered_sessions()
             self.last_active_refresh = now
             self.rebuild(self.visible[self.selected] if self.visible and self.selected < len(self.visible) else None)
         self.stdscr.erase()

@@ -343,8 +343,8 @@ class SessionManagerTests(unittest.TestCase):
                     with patch("session_manager.tui.available_harnesses", return_value=("omp",)):
                         with patch("session_manager.tui.process.refresh_active"):
                             run_tui(document, Config(DEFAULTS, path))
-            self.assertEqual(calls, [7, 12])
-            self.assertEqual(len(document.entries), 12)
+            self.assertEqual(calls, [7, 12, 17])
+            self.assertEqual(len(document.entries), 16)
 
 
     def test_parse_done_and_throwaway_markers(self) -> None:
@@ -1101,7 +1101,29 @@ class SessionManagerTests(unittest.TestCase):
         self.assertTrue(first.active)
         self.assertFalse(second.active)
         scan.assert_called_once_with()
-    def test_storage_preserves_blank_lines_and_separator(self) -> None:
+
+    def test_refresh_discovers_cursor_agent_without_restart(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sessions.txt"
+            document = load_document(path)
+            discovered = parse_line("agent --resume cursor-1 Cursor session", 0)
+            assert discovered is not None
+            app = object.__new__(SessionApp)
+            app.document = document
+            app.discovery_cache = None
+            with patch(
+                "session_manager.tui.available_harnesses",
+                return_value=("cursor-agent",),
+            ), patch(
+                "session_manager.tui.discover_recent",
+                return_value=[discovered],
+            ) as discover:
+                self.assertEqual(app._refresh_discovered_sessions(), 1)
+
+            discover.assert_called_once_with(5, runners=("cursor-agent",))
+            self.assertEqual(document.entries[0].command, "agent --resume cursor-1")
+            self.assertEqual(document.entries[0].source, "discovered")
+
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sessions.txt"
             path.write_text(
