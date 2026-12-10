@@ -96,10 +96,7 @@ def find_process(
         match = owner.find_process(session_id, current_snapshot)
         if match is not None:
             return match
-        if (
-            (owner.name == "cursor-agent" and entry.last_used_ns > 0)
-            or os.path.basename(entry.command.split()[0]) == "agent"
-        ):
+        if os.path.basename(entry.command.split()[0]) == "agent":
             processes = current_snapshot.by_runner.get("agent", ())
             if len(processes) == 1:
                 return processes[0]
