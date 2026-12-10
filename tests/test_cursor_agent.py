@@ -65,7 +65,8 @@ class CursorAgentTests(unittest.TestCase):
         entries = [parse_line("cursor-agent --resume=chat-123 First", 1),
                    parse_line("agent --resume=chat-123 Alias", 2),
                    parse_line("cursor-agent --resume=chat-12 Wrong prefix", 3),
-                   parse_line("copilot --resume chat-123 Other runner", 4)]
+                   parse_line("copilot --resume chat-123 Other runner", 4),
+                   parse_line("agent Pending session", 5)]
         snapshot = process.scan_processes()
         self.assertNotIn("chat-123", snapshot.command_lines[child.pid])
         fd_root = Path("/proc") / str(child.pid) / "fd"
@@ -79,6 +80,7 @@ class CursorAgentTests(unittest.TestCase):
             process.refresh_active(entries, snapshot)
             process.refresh_active(entries, snapshot)
         self.assertEqual(scans, [fd_root])
+        self.assertEqual([entry.active for entry in entries], [True, True, False, False, True])
         self.assertEqual(RUNNER.find_process("chat-123", snapshot).pid, child.pid)
         self.assertEqual(
             [item.session_id for item in RUNNER.discover_active(snapshot)],
@@ -86,7 +88,7 @@ class CursorAgentTests(unittest.TestCase):
         )
         child.communicate(input="\n", timeout=5)
         process.refresh_active(entries, process.scan_processes())
-        self.assertEqual([entry.active for entry in entries], [False, False, False, False])
+        self.assertEqual([entry.active for entry in entries], [False, False, False, False, False])
 
     def test_canonical_process_accepts_sqlite_sidecars_but_not_unrelated_paths(self):
         files = [self.store("wal-chat", "store.db-wal"),

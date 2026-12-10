@@ -85,12 +85,17 @@ def find_process(
 ) -> Optional[ProcessMatch]:
     session_id = entry.session_id
     runner = entry.runner
-    if not session_id or not runner:
+    if not runner:
         return None
     current_snapshot = snapshot or scan_processes()
     owner = get_registry().for_command(entry.command)
     if owner is not None:
+        if not session_id:
+            find_without_id = getattr(owner, "find_process_without_id", None)
+            return find_without_id(current_snapshot) if find_without_id is not None else None
         return owner.find_process(session_id, current_snapshot)
+    if not session_id:
+        return None
     return match_argv_process((runner,), session_id, current_snapshot)
 
 

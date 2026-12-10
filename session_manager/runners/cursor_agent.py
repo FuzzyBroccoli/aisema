@@ -108,6 +108,13 @@ class CursorAgentRunner(Runner):
             snapshot.runner_data[self.name] = self._fd_session_processes(snapshot)
         return snapshot.runner_data[self.name].get(session_id)
 
+    def find_process_without_id(self, snapshot: ProcessSnapshot) -> ProcessMatch | None:
+        for name in self.command_names:
+            processes = snapshot.by_runner.get(name, ())
+            if processes:
+                return processes[0]
+        return None
+
     def discover_active(self, snapshot: ProcessSnapshot) -> list[DiscoveredSession]:
         if self.name not in snapshot.runner_data:
             snapshot.runner_data[self.name] = self._fd_session_processes(snapshot)
