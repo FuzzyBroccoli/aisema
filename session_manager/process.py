@@ -46,6 +46,7 @@ def _read_start_time_ns(pid: int) -> int:
         ticks = int(fields[19])
         hz = os.sysconf("SC_CLK_TCK")
         boot_ns = time.time_ns() - time.clock_gettime_ns(time.CLOCK_MONOTONIC)
+        return boot_ns + ticks * 1_000_000_000 // hz
     except (FileNotFoundError, PermissionError, OSError, IndexError, ValueError, ZeroDivisionError):
         return 0
 

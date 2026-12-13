@@ -18,7 +18,7 @@ from session_manager.runners.copilot import RUNNER as COPILOT_RUNNER
 from session_manager.runners.codex import RUNNER as CODEX_RUNNER
 from session_manager.runners.cursor_agent import RUNNER as CURSOR_RUNNER, clean_prompt
 from session_manager.model import SessionEntry, parse_line
-from session_manager.process import ProcessMatch, find_process, iter_processes, refresh_active
+from session_manager.process import ProcessMatch, _read_start_time_ns, find_process, iter_processes, refresh_active
 from session_manager.storage import load_document
 from session_manager import tmux
 from session_manager.tui import (
@@ -1051,6 +1051,15 @@ class SessionManagerTests(unittest.TestCase):
                 ):
                     with patch("session_manager.process._process_tty", return_value="/dev/pts/7"):
                         self.assertEqual(find_process(entry), ProcessMatch(42, ("omp",)))
+
+    def test_read_process_start_time_uses_proc_stat_ticks(self) -> None:
+        stat = "123 (agent) " + " ".join(["S", *("0" for _ in range(18)), "42"])
+        with patch("session_manager.process.Path.read_text", return_value=stat), patch(
+            "session_manager.process.os.sysconf", return_value=100
+        ), patch("session_manager.process.time.time_ns", return_value=2_000_000_000_000), patch(
+            "session_manager.process.time.clock_gettime_ns", return_value=1_000_000_000_000
+        ):
+            self.assertEqual(_read_start_time_ns(123), 1_000_420_000_000)
 
     def test_process_scan_limits_to_current_user(self) -> None:
         class ProcDir:
