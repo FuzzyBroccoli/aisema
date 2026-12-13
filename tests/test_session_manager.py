@@ -19,6 +19,7 @@ from session_manager.runners.codex import RUNNER as CODEX_RUNNER
 from session_manager.runners.cursor_agent import RUNNER as CURSOR_RUNNER, clean_prompt
 from session_manager.model import SessionEntry, parse_line
 from session_manager.process import ProcessMatch, _read_start_time_ns, find_process, iter_processes, refresh_active
+from session_manager.runner_api import DiscoveredSession
 from session_manager.storage import load_document
 from session_manager import tmux
 from session_manager.tui import (
@@ -346,6 +347,43 @@ class SessionManagerTests(unittest.TestCase):
             self.assertEqual(calls, [7, 12])
             self.assertEqual(len(document.entries), 12)
 
+    def test_refresh_materializes_active_discovery_before_storage(self) -> None:
+        metadata = DiscoveredSession(
+            path=None,
+            session_id="cursor-1",
+            description="Cursor session",
+            updated_ns=1,
+            runner="cursor-agent",
+            resume_command="agent --resume=cursor-1",
+        )
+        runner = SimpleNamespace(discover_active=lambda snapshot: [metadata])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sessions.txt"
+            app = object.__new__(SessionApp)
+            app.document = load_document(path)
+            app.config = Config(DEFAULTS, path)
+            app.refresh_count = 5
+            app.discovery_cache = None
+            app.week_limit = 0
+            app.show_last_used_date = False
+            app.new_session_baselines = {}
+            app.new_session_description_edits = set()
+            app._refresh_new_sessions = lambda: None
+            app._selected_entry = lambda: None
+            app._refresh_active = lambda: None
+            app.rebuild = lambda selected=None: None
+            app._set_message = lambda message: setattr(app, "message", message)
+            registry = SimpleNamespace(all=lambda: (runner,))
+            with patch("session_manager.tui.discover_recent", return_value=[]), patch(
+                "session_manager.tui.available_harnesses", return_value=()
+            ), patch("session_manager.tui.process.scan_processes", return_value=object()), patch(
+                "session_manager.tui.get_registry", return_value=registry
+            ):
+                app._refresh_sessions()
+
+            self.assertEqual(len(app.document.entries), 1)
+            self.assertEqual(app.document.entries[0].source, "discovered")
+            self.assertEqual(app.document.entries[0].command, "agent --resume=cursor-1")
 
     def test_parse_done_and_throwaway_markers(self) -> None:
         entry = parse_line("omp --resume abc-123 Work in progress", 1)

@@ -12,7 +12,7 @@ from typing import Callable, Optional
 from .config import Config, load_config
 from .config_editor import ConfigEditor
 from .model import SessionEntry
-from .discovery import available_harnesses, discover_recent, refresh_last_used
+from .discovery import available_harnesses, discover_recent, materialize_sessions, refresh_last_used
 from .week_filter import timestamp_in_week
 from .forking import job_command, prepare_job
 from .runner_api import SessionContent
@@ -1154,7 +1154,7 @@ class SessionApp:
             for runner in get_registry().all()
             for item in runner.discover_active(snapshot)
         ]
-        discovered = [*active_discovered, *discovered]
+        discovered = [*materialize_sessions(active_discovered), *discovered]
         known = {
             (entry.runner, entry.session_id)
             for entry in self.document.entries

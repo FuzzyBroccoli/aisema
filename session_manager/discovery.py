@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Iterable, Optional
 
 from .model import SessionEntry
+from .runner_api import DiscoveredSession
 from .runner_registry import get_registry
 
 
@@ -22,6 +23,25 @@ def refresh_last_used(entries: Iterable[SessionEntry]) -> None:
     for entry in entries:
         entry.last_used_ns = latest.get((entry.runner, entry.session_id), 0)
 
+
+def materialize_sessions(metadata: Iterable[DiscoveredSession]) -> list[SessionEntry]:
+    result: list[SessionEntry] = []
+    for item in metadata:
+        command = item.resume_command
+        result.append(
+            SessionEntry(
+                raw=f"{command} {item.description}",
+                command=command,
+                separator=" ",
+                description=item.description,
+                line_number=0,
+                source="discovered",
+                last_used_ns=item.updated_ns,
+                user_queries=list(item.user_queries),
+                inspection_items=list(item.inspection_items),
+            )
+        )
+    return result
 
 def discover_recent(
     selector: int | str,
@@ -55,21 +75,5 @@ def discover_recent(
             metadata.extend(runner_instance.discover())
     metadata.sort(key=lambda item: (item.updated_ns, item.runner, item.session_id), reverse=True)
 
-    result: list[SessionEntry] = []
     selected_metadata = metadata if limit is None else metadata[:limit]
-    for item in selected_metadata:
-        command = item.resume_command
-        result.append(
-            SessionEntry(
-                raw=f"{command} {item.description}",
-                command=command,
-                separator=" ",
-                description=item.description,
-                line_number=0,
-                source="discovered",
-                last_used_ns=item.updated_ns,
-                user_queries=list(item.user_queries),
-                inspection_items=list(item.inspection_items),
-            )
-        )
-    return result
+    return materialize_sessions(selected_metadata)
