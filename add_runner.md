@@ -252,11 +252,13 @@ rescan `/proc` per entry or expand activity detection to other users. Return a
 real `ProcessMatch` only when activity is established. Propagate unexpected hook
 failures instead of reporting inactivity and risking duplicate launches. OMP's
 terminal-marker fallback belongs only to the OMP runner, not other plugins.
-Cursor's fallback checks open `~/.cursor/chats/<project>/<session-id>/store.db`
-file descriptors and `-wal`/`-shm` sidecars of processes owned by `cursor-agent`
-or `agent`, deduplicated by PID. The exact session-ID directory component
-establishes ownership. It caches the mapping, including an empty result, in
-`snapshot.runner_data['cursor-agent']` once per snapshot.
+Cursor's fallback pairs a live interactive process owned by `cursor-agent` or
+`agent` with a session directory under `~/.cursor/chats` whose directory,
+`prompt_history.json`, or `store.db` mtime falls within 60 seconds after the
+process start time from `/proc/PID/stat`. ACP and `worker-server` processes are
+excluded. The implementation uses stat metadata only and never opens
+`store.db`; it caches the pairing in `snapshot.runner_data['cursor-agent']`
+once per snapshot.
 
 ## 4. Existing lifecycle and verification
 

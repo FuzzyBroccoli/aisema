@@ -1069,7 +1069,11 @@ class SessionManagerTests(unittest.TestCase):
                     "session_manager.process._read_argv",
                     side_effect=lambda pid: ("omp", str(pid)),
                 ):
-                    self.assertEqual(list(iter_processes()), [ProcessMatch(101, ("omp", "101"))])
+                    with patch("session_manager.process._read_start_time_ns", return_value=123):
+                        self.assertEqual(
+                            list(iter_processes()),
+                            [ProcessMatch(101, ("omp", "101"), 123)],
+                        )
 
     def test_refresh_active_reuses_one_process_snapshot(self) -> None:
         first = parse_line("omp --resume first First", 1)

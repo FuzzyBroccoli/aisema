@@ -539,13 +539,13 @@ marker files under `$PI_CODING_AGENT_DIR/terminal-sessions` or
 OMP process on that TTY is matched. Other runners do not inherit this fallback.
 Custom metadata belongs in the runner hook and is cached under
 `snapshot.runner_data[self.name]`.
-Cursor additionally checks open file descriptors of processes indexed under
-`cursor-agent` or `agent`, deduplicated by PID, when argv does not identify the
-session. Exact `~/.cursor/chats/<project>/<session-id>/store.db` paths and their
-`-wal`/`-shm` sidecars establish ownership by the session-ID directory component,
-not arbitrary substring matching. The ownership mapping, including an empty
-result, is cached in `snapshot.runner_data['cursor-agent']` once per snapshot,
-not rescanned per entry.
+Cursor pairs a live interactive process indexed under `cursor-agent` or `agent`
+with a session directory under `~/.cursor/chats` whose directory,
+`prompt_history.json`, or `store.db` mtime falls within 60 seconds after the
+process start time read from `/proc/PID/stat`. ACP and `worker-server` processes
+are excluded. The implementation uses stat metadata only and never opens
+`store.db`; pairings are cached in `snapshot.runner_data['cursor-agent']` once
+per snapshot.
 
 ## 12. Tests and verification
 

@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import replace
-import os
 from pathlib import Path
 import shutil
-import time
 from typing import TYPE_CHECKING
 from ..runner_api import DiscoveredSession, NativeFork, Runner, SessionContent, SummaryCommand
 from ..runner_helpers import generic_json_session, make_session
@@ -72,31 +70,63 @@ class CursorAgentRunner(Runner):
             (self.new_session_command(), "--print", "--mode=ask", "--output-format", "text")
         )
 
-    def _fd_session_processes(self, snapshot: ProcessSnapshot) -> dict[str, ProcessMatch]:
+    _CREATION_GRACE_NS = 60 * 1_000_000_000
+
+    def _chat_session_creation_times(self) -> dict[str, int]:
         root = Path.home() / ".cursor" / "chats"
-        found: dict[str, ProcessMatch] = {}
-        scanned: set[int] = set()
+        result: dict[str, int] = {}
+        try:
+            projects = tuple(root.iterdir())
+        except OSError:
+            return result
+        for project in projects:
+            try:
+                sessions = tuple(project.iterdir())
+            except OSError:
+                continue
+            for session in sessions:
+                if not session.is_dir():
+                    continue
+                mtimes: list[int] = []
+                for path in (
+                    session,
+                    session / "prompt_history.json",
+                    session / "store.db",
+                ):
+                    try:
+                        mtimes.append(path.stat().st_mtime_ns)
+                    except OSError:
+                        continue
+                if mtimes:
+                    result[session.name] = min(mtimes)
+        return result
+
+    def _interactive_processes(self, snapshot: ProcessSnapshot) -> tuple[ProcessMatch, ...]:
+        result: list[ProcessMatch] = []
+        seen: set[int] = set()
         for name in self.command_names:
             for process in snapshot.by_runner.get(name, ()):
-                if process.pid in scanned:
+                if process.pid in seen:
                     continue
-                scanned.add(process.pid)
-                try:
-                    for fd in (Path("/proc") / str(process.pid) / "fd").iterdir():
-                        try:
-                            target = os.readlink(fd).removesuffix(" (deleted)")
-                            parts = Path(target).relative_to(root).parts
-                        except (OSError, ValueError):
-                            continue
-                        if (
-                            len(parts) == 3
-                            and ".." not in parts
-                            and parts[2] in ("store.db", "store.db-wal", "store.db-shm")
-                        ):
-                            found.setdefault(parts[1], process)
-                except OSError:
+                seen.add(process.pid)
+                arguments = " ".join(process.argv).casefold()
+                if "acp" in arguments or "worker-server" in arguments:
                     continue
-        return found
+                result.append(process)
+        return tuple(result)
+
+    def _creation_window_processes(
+        self, snapshot: ProcessSnapshot
+    ) -> dict[str, ProcessMatch]:
+        sessions = self._chat_session_creation_times()
+        processes = self._interactive_processes(snapshot)
+        return {
+            session_id: process
+            for session_id, created_ns in sessions.items()
+            for process in processes
+            if process.start_time_ns
+            and process.start_time_ns <= created_ns <= process.start_time_ns + self._CREATION_GRACE_NS
+        }
 
     def find_process(self, session_id: str, snapshot: ProcessSnapshot) -> ProcessMatch | None:
         if not session_id:
@@ -105,24 +135,18 @@ class CursorAgentRunner(Runner):
         if match is not None:
             return match
         if self.name not in snapshot.runner_data:
-            snapshot.runner_data[self.name] = self._fd_session_processes(snapshot)
+            snapshot.runner_data[self.name] = self._creation_window_processes(snapshot)
         return snapshot.runner_data[self.name].get(session_id)
 
-    def find_process_without_id(self, snapshot: ProcessSnapshot) -> ProcessMatch | None:
-        for name in self.command_names:
-            processes = snapshot.by_runner.get(name, ())
-            if processes:
-                return processes[0]
-        return None
-
     def discover_active(self, snapshot: ProcessSnapshot) -> list[DiscoveredSession]:
+        creation_times = self._chat_session_creation_times()
         if self.name not in snapshot.runner_data:
-            snapshot.runner_data[self.name] = self._fd_session_processes(snapshot)
+            snapshot.runner_data[self.name] = self._creation_window_processes(snapshot)
         sessions = snapshot.runner_data[self.name]
-        now = time.time_ns()
         return [
-            make_session(self, None, session_id, "Cursor Agent session", now)
+            make_session(self, None, session_id, "Cursor Agent session", creation_times[session_id])
             for session_id in sorted(sessions)
+            if session_id in creation_times
         ]
 
     def discover(self) -> list[DiscoveredSession]:

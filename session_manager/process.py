@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import os
 from pathlib import Path
+import time
 from typing import Iterable, Optional
 
 from .model import SessionEntry
@@ -14,6 +15,7 @@ from .runner_registry import get_registry
 class ProcessMatch:
     pid: int
     argv: tuple[str, ...]
+    start_time_ns: int = 0
 
 
 @dataclass
@@ -37,6 +39,17 @@ def _read_argv(pid: int) -> tuple[str, ...]:
         return ()
     return tuple(part.decode(errors="replace") for part in data.split(b"\0") if part)
 
+def _read_start_time_ns(pid: int) -> int:
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+        fields = stat[stat.rfind(")") + 2 :].split()
+        ticks = int(fields[19])
+        hz = os.sysconf("SC_CLK_TCK")
+        boot_ns = time.time_ns() - time.clock_gettime_ns(time.CLOCK_MONOTONIC)
+    except (FileNotFoundError, PermissionError, OSError, IndexError, ValueError, ZeroDivisionError):
+        return 0
+
+
 
 def iter_processes() -> Iterable[ProcessMatch]:
     current_uid = os.getuid()
@@ -50,7 +63,7 @@ def iter_processes() -> Iterable[ProcessMatch]:
             continue
         argv = _read_argv(int(child.name))
         if argv:
-            yield ProcessMatch(int(child.name), argv)
+            yield ProcessMatch(int(child.name), argv, _read_start_time_ns(int(child.name)))
 
 
 def _process_tty(pid: int) -> Optional[str]:

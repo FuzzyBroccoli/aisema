@@ -59,70 +59,86 @@ class CursorAgentTests(unittest.TestCase):
         with patch.dict(os.environ, PATH=str(self.home / "missing")):
             self.assertFalse(RUNNER.is_available())
 
-    def test_alias_process_without_id_owns_exact_chat_and_caches_scan(self):
+    def test_agent_argv_session_id_marks_entry_active(self):
+        running = process.ProcessMatch(101, ("agent", "--resume=chat-123"), 1_000_000_000)
+        snapshot = process.ProcessSnapshot(
+            processes=(running,),
+            by_runner={"agent": (running,)},
+            command_lines={running.pid: "agent --resume=chat-123"},
+        )
+        entry = parse_line("agent --resume=chat-123 Alias", 1)
+        assert entry is not None
+
+        process.refresh_active([entry], snapshot)
+
+        self.assertTrue(entry.active)
+
+    def test_creation_window_pairs_agent_with_new_chat_store(self):
         store = self.store("chat-123")
-        child = self.start_process("agent", [store])
-        entries = [parse_line("cursor-agent --resume=chat-123 First", 1),
-                   parse_line("agent --resume=chat-123 Alias", 2),
-                   parse_line("cursor-agent --resume=chat-12 Wrong prefix", 3),
-                   parse_line("copilot --resume chat-123 Other runner", 4),
-                   parse_line("agent Pending session", 5)]
-        snapshot = process.scan_processes()
-        self.assertNotIn("chat-123", snapshot.command_lines[child.pid])
-        fd_root = Path("/proc") / str(child.pid) / "fd"
-        original_iterdir = Path.iterdir
-        scans = []
-        def iterdir(path):
-            if path == fd_root:
-                scans.append(path)
-            return original_iterdir(path)
-        with patch.object(Path, "iterdir", iterdir):
-            process.refresh_active(entries, snapshot)
-            process.refresh_active(entries, snapshot)
-        self.assertEqual(scans, [fd_root])
-        self.assertEqual([entry.active for entry in entries], [True, True, False, False, True])
-        self.assertEqual(RUNNER.find_process("chat-123", snapshot).pid, child.pid)
+        created_ns = store.stat().st_mtime_ns
+        os.utime(store.parent, ns=(created_ns, created_ns))
+        running = process.ProcessMatch(
+            101,
+            ("agent",),
+            created_ns - 30 * 1_000_000_000,
+        )
+        snapshot = process.ProcessSnapshot(
+            processes=(running,),
+            by_runner={"agent": (running,)},
+            command_lines={running.pid: "agent"},
+        )
+
+        match = RUNNER.find_process("chat-123", snapshot)
+
+        self.assertEqual(match, running)
         self.assertEqual(
             [item.session_id for item in RUNNER.discover_active(snapshot)],
             ["chat-123"],
         )
-        child.communicate(input="\n", timeout=5)
-        process.refresh_active(entries, process.scan_processes())
-        self.assertEqual([entry.active for entry in entries], [False, False, False, False, False])
 
-    def test_canonical_process_accepts_sqlite_sidecars_but_not_unrelated_paths(self):
-        files = [self.store("wal-chat", "store.db-wal"),
-                 self.store("shm-chat", "store.db-shm"),
-                 self.store("wrong-file", "meta.json"),
-                 self.store("wrong-root", root=self.home / "unrelated")]
-        child = self.start_process("cursor-agent", files)
-        snapshot = process.scan_processes()
-        for session_id in ("wal-chat", "shm-chat"):
-            with self.subTest(session_id=session_id):
-                self.assertEqual(RUNNER.find_process(session_id, snapshot).pid, child.pid)
-        for session_id in ("wrong-file", "wrong-root", "missing", ""):
-            with self.subTest(session_id=session_id):
-                self.assertIsNone(RUNNER.find_process(session_id, snapshot))
+    def test_creation_window_rejects_old_store_and_worker_processes(self):
+        store = self.store("old-chat")
+        created_ns = store.stat().st_mtime_ns
+        os.utime(store.parent, ns=(created_ns, created_ns))
+        old = process.ProcessMatch(
+            101,
+            ("agent",),
+            created_ns - 61 * 1_000_000_000,
+        )
+        worker = process.ProcessMatch(
+            102,
+            ("agent", "worker-server"),
+            created_ns - 30 * 1_000_000_000,
+        )
+        snapshot = process.ProcessSnapshot(
+            processes=(old, worker),
+            by_runner={"agent": (old, worker)},
+            command_lines={
+                old.pid: "agent",
+                worker.pid: "agent worker-server",
+            },
+        )
 
-    def test_empty_fd_scan_is_cached_and_next_snapshot_sees_new_owner(self):
-        store = self.store("new-chat")
-        child = self.start_process("agent", [])
-        snapshot = process.scan_processes()
-        entry = parse_line("agent --resume=new-chat Pending", 1)
-        assert entry is not None
-        process.refresh_active([entry], snapshot)
-        self.assertTrue(entry.active)
-        self.assertEqual(snapshot.runner_data[RUNNER.name], {})
-        child.communicate(input="\n", timeout=5)
-        (self.home / "agent").unlink()
-        owner = self.start_process("agent", [store])
-        self.assertIsNone(RUNNER.find_process("new-chat", snapshot))
-        self.assertEqual(RUNNER.find_process("new-chat", process.scan_processes()).pid, owner.pid)
+        self.assertIsNone(RUNNER.find_process("old-chat", snapshot))
 
-    def test_other_executable_opening_chat_does_not_claim_cursor_ownership(self):
-        child = self.start_process("unrelated", [self.store("shared")])
-        self.assertIsNone(RUNNER.find_process("shared", process.scan_processes()))
-        self.assertIsNone(child.poll())
+    def test_creation_window_keeps_concurrent_interactive_sessions_active(self):
+        first = self.store("first-chat")
+        first_ns = first.stat().st_mtime_ns
+        os.utime(first.parent, ns=(first_ns, first_ns))
+        second = self.store("second-chat")
+        second_ns = second.stat().st_mtime_ns
+        os.utime(second.parent, ns=(second_ns, second_ns))
+        first_process = process.ProcessMatch(101, ("agent",), first_ns - 30_000_000_000)
+        second_process = process.ProcessMatch(102, ("cursor-agent",), second_ns - 30_000_000_000)
+        snapshot = process.ProcessSnapshot(
+            processes=(first_process, second_process),
+            by_runner={"agent": (first_process,), "cursor-agent": (second_process,)},
+            command_lines={101: "agent", 102: "cursor-agent"},
+        )
+
+        self.assertIsNotNone(RUNNER.find_process("first-chat", snapshot))
+        self.assertIsNotNone(RUNNER.find_process("second-chat", snapshot))
+
 
 
     def test_subagents_are_attached_to_parent_session(self):

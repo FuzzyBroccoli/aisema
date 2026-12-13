@@ -175,7 +175,7 @@ New-session behavior:
 
 Tmux focus uses pane/window identifiers. Those identifiers are separate from the agent harness session ID; the harness ID comes from the harness’s session metadata.
 
-Cursor activity detection first matches session IDs in argv, then checks processes owned by `cursor-agent` or `agent` for open `~/.cursor/chats/<project>/<session-id>/store.db` file descriptors (including `-wal` and `-shm` sidecars). The structural path identifies the exact session ID, not an arbitrary substring. Ownership metadata, including an empty result, is cached in `snapshot.runner_data['cursor-agent']` once per process snapshot.
+Cursor activity detection first matches session IDs in argv. When argv omits the ID, it pairs a live interactive `cursor-agent` or `agent` process with a Cursor chat session whose `~/.cursor/chats/<project>/<session-id>` directory, `prompt_history.json`, or `store.db` mtime falls within 60 seconds after the process start time from `/proc/PID/stat`. ACP and `worker-server` processes are excluded. Aisema uses metadata stat calls only and never opens `store.db`.
 
 ## Forking sessions
 
