@@ -182,10 +182,10 @@ def _sort_entries(
     if first_mode == "status":
         groups = [[] for _ in range(5)]
         for entry in entries:
-            if entry.throwaway:
-                index = 4
-            elif entry.active:
+            if entry.active:
                 index = 0
+            elif entry.throwaway:
+                index = 4
             elif entry.waiting:
                 index = 2
             elif entry.done:

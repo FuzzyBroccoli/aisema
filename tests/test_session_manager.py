@@ -1237,11 +1237,11 @@ class SessionManagerTests(unittest.TestCase):
         entries[1].last_used_ns = 2
         entries[2].last_used_ns = 4
         entries[3].last_used_ns = 3
-        entries[0].active = True
+        entries[4].active = True
 
         self.assertEqual(
             [entry.session_id for entry in _sort_entries(entries, "status", False)],
-            ["old", "newest", "done-new", "done-old", "throwaway"],
+            ["throwaway", "newest", "old", "done-new", "done-old"],
         )
 
     def test_sort_first_layer_groups_by_command_and_none(self) -> None:
