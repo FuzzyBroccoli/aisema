@@ -143,11 +143,24 @@ class CursorAgentRunner(Runner):
         if self.name not in snapshot.runner_data:
             snapshot.runner_data[self.name] = self._creation_window_processes(snapshot)
         sessions = snapshot.runner_data[self.name]
-        return [
-            make_session(self, None, session_id, "Cursor Agent session", creation_times[session_id])
-            for session_id in sorted(sessions)
-            if session_id in creation_times
-        ]
+        discovered = {item.session_id: item for item in self.discover()}
+        result: list[DiscoveredSession] = []
+        for session_id in sorted(sessions):
+            if session_id not in creation_times:
+                continue
+            result.append(
+                discovered.get(
+                    session_id,
+                    make_session(
+                        self,
+                        None,
+                        session_id,
+                        "Cursor Agent session",
+                        creation_times[session_id],
+                    ),
+                )
+            )
+        return result
 
     def discover(self) -> list[DiscoveredSession]:
         root = Path.home() / ".cursor" / "projects"

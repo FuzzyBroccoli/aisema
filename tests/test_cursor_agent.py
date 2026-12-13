@@ -77,6 +77,13 @@ class CursorAgentTests(unittest.TestCase):
         store = self.store("chat-123")
         created_ns = store.stat().st_mtime_ns
         os.utime(store.parent, ns=(created_ns, created_ns))
+        transcript = self.home / ".cursor" / "projects" / "project" / "agent-transcripts" / "chat-123"
+        transcript.mkdir(parents=True)
+        (transcript / "chat-123.jsonl").write_text(
+            json.dumps({"id": "chat-123", "messages": [{"role": "user", "content": "Build the feature"}]})
+            + "\n",
+            encoding="utf-8",
+        )
         running = process.ProcessMatch(
             101,
             ("agent",),
@@ -91,10 +98,9 @@ class CursorAgentTests(unittest.TestCase):
         match = RUNNER.find_process("chat-123", snapshot)
 
         self.assertEqual(match, running)
-        self.assertEqual(
-            [item.session_id for item in RUNNER.discover_active(snapshot)],
-            ["chat-123"],
-        )
+        active = RUNNER.discover_active(snapshot)
+        self.assertEqual([item.session_id for item in active], ["chat-123"])
+        self.assertEqual(active[0].description, "Build the feature")
 
     def test_creation_window_rejects_old_store_and_worker_processes(self):
         store = self.store("old-chat")
