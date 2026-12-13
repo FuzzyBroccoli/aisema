@@ -496,7 +496,7 @@ class SessionApp:
             entries = [
                 entry
                 for entry in entries
-                if not entry.throwaway or id(entry) in self.throwaway_visible
+                if not entry.throwaway or entry.active or id(entry) in self.throwaway_visible
             ]
         if getattr(self, "week_limit", 0):
             entries = [entry for entry in entries if self._week_visible(entry)]

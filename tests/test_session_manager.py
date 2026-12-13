@@ -1442,6 +1442,33 @@ class SessionManagerTests(unittest.TestCase):
         self.assertEqual(app.visible, [current])
 
 
+    def test_show_throwaway_false_keeps_active_throwaway_visible(self) -> None:
+        active = parse_line("omp --resume active Active Throwaway.", 1)
+        inactive = parse_line("omp --resume inactive Inactive Throwaway.", 2)
+        assert active is not None
+        assert inactive is not None
+        active.active = True
+
+        class Document:
+            entries = [active, inactive]
+
+        app = object.__new__(SessionApp)
+        app.document = Document()
+        app.config = Config({**DEFAULTS, "show_throwaway": "false"}, Path("config"))
+        app.visible = []
+        app.selected = 0
+        app.scroll_top = 0
+        app.query = ""
+        app.throwaway_visible = set()
+        app.first_sort_mode = "status"
+        app.sort_mode = "date"
+        app.sort_descending = False
+        app.stdscr = type("Window", (), {"getmaxyx": lambda self: (24, 80)})()
+
+        app.rebuild()
+
+        self.assertEqual(app.visible, [active])
+
     def test_date_command_toggles_live_display(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sessions.txt"
