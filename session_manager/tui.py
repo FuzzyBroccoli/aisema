@@ -672,7 +672,6 @@ class SessionApp:
         if refresh_metadata and self.week_limit:
             self._ensure_week_data()
         self._setup_colors()
-        self.rebuild(self._selected_entry())
 
     def _save_config_editor(self, refresh_metadata: bool = True) -> bool:
         if self.config_editor is None:
@@ -1452,7 +1451,9 @@ class SessionApp:
         assert self.config_editor is not None
         count = len(self.config_editor.lines)
         if key in (ord("q"), ord("Q"), ord("c"), ord("C"), 27):
+            selected = self._selected_entry()
             self.config_editor = None
+            self.rebuild(selected)
             self._set_message("config mode off")
         elif key == curses.KEY_UP:
             self.config_selected = max(0, self.config_selected - 1)

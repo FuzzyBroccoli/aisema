@@ -1313,8 +1313,14 @@ class SessionManagerTests(unittest.TestCase):
                 app.config_editor = ConfigEditor(config_path)
                 app.message = ""
                 app.message_is_error = False
+                app.visible = []
+                rebuild_calls: list[object] = []
+                app.rebuild = lambda selected=None: rebuild_calls.append(selected)
 
                 app._handle_config_key(key)
+
+                self.assertIsNone(app.config_editor)
+                self.assertEqual(rebuild_calls, [None])
 
                 self.assertIsNone(app.config_editor)
                 self.assertEqual(app.message, "config mode off")
@@ -1453,12 +1459,14 @@ class SessionManagerTests(unittest.TestCase):
             app.config = Config(DEFAULTS, path)
             app.document = SimpleNamespace(entries=[])
             app._setup_colors = lambda: None
-            app.rebuild = lambda selected=None: None
+            rebuild_calls: list[object] = []
+            app.rebuild = lambda selected=None: rebuild_calls.append(selected)
             app._selected_entry = lambda: None
             app._ensure_week_data = lambda: (_ for _ in ()).throw(AssertionError())
             with patch("session_manager.tui.refresh_last_used") as refresh:
                 app._reload_config(refresh_metadata=False)
             refresh.assert_not_called()
+            self.assertEqual(rebuild_calls, [])
     def test_config_toggle_only_refreshes_metadata_when_needed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             editor = ConfigEditor(Path(directory) / "config")
