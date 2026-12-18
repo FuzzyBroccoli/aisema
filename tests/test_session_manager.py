@@ -346,6 +346,37 @@ class SessionManagerTests(unittest.TestCase):
                             run_tui(document, Config(DEFAULTS, path))
             self.assertEqual(calls, [("all", ("omp",))])
             self.assertEqual(len(document.entries), 12)
+    def test_r_refreshes_metadata_only_on_first_discovery(self) -> None:
+        discovered = [
+            parse_line(f"omp --resume id-{index} Session {index}", index)
+            for index in range(10)
+        ]
+        entries = [entry for entry in discovered if entry is not None]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sessions.txt"
+            app = object.__new__(SessionApp)
+            app.document = load_document(path)
+            app.config = Config(DEFAULTS, path)
+            app.refresh_discovery_cache = None
+            app.week_limit = 0
+            app.show_last_used_date = True
+            app.visible = []
+            app.selected = 0
+            app._refresh_new_sessions = lambda: None
+            app._selected_entry = lambda: None
+            app._refresh_active = lambda: None
+            app.rebuild = lambda selected=None: None
+            app._set_message = lambda message: None
+            with patch("session_manager.tui.discover_recent", return_value=entries), patch(
+                "session_manager.tui.available_harnesses", return_value=()
+            ), patch("session_manager.tui.process.scan_processes", return_value=object()), patch(
+                "session_manager.tui.get_registry", return_value=SimpleNamespace(all=lambda: ())
+            ), patch("session_manager.tui.refresh_last_used") as refresh:
+                app._refresh_sessions()
+                app._refresh_sessions()
+            self.assertEqual(refresh.call_count, 1)
+            self.assertEqual(len(refresh.call_args.args[0]), 5)
+
 
     def test_refresh_materializes_active_discovery_before_storage(self) -> None:
         metadata = DiscoveredSession(

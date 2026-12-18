@@ -1144,7 +1144,8 @@ class SessionApp:
     def _refresh_sessions(self) -> None:
         self._refresh_new_sessions()
         current = self._selected_entry()
-        if self.refresh_discovery_cache is None:
+        first_refresh = self.refresh_discovery_cache is None
+        if first_refresh:
             try:
                 discovered = discover_recent(
                     "all",
@@ -1198,7 +1199,7 @@ class SessionApp:
         if self.week_limit:
             self._ensure_week_data()
         self._refresh_active()
-        if self.show_last_used_date or self.week_limit:
+        if first_refresh and (self.show_last_used_date or self.week_limit):
             refresh_last_used(self.document.entries)
         self.last_active_refresh = time.monotonic()
         self.rebuild(current)
