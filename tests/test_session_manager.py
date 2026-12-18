@@ -1442,6 +1442,44 @@ class SessionManagerTests(unittest.TestCase):
         self.assertEqual(app.visible, [current])
 
 
+    def test_boolean_config_reload_skips_metadata_refresh(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "config"
+            path.write_text(
+                "show_done=false\nshow_throwaway=false\nweek_limit=1\nshow_last_used_date=true\n",
+                encoding="utf-8",
+            )
+            app = object.__new__(SessionApp)
+            app.config = Config(DEFAULTS, path)
+            app.document = SimpleNamespace(entries=[])
+            app._setup_colors = lambda: None
+            app.rebuild = lambda selected=None: None
+            app._selected_entry = lambda: None
+            app._ensure_week_data = lambda: (_ for _ in ()).throw(AssertionError())
+            with patch("session_manager.tui.refresh_last_used") as refresh:
+                app._reload_config(refresh_metadata=False)
+            refresh.assert_not_called()
+    def test_config_toggle_only_refreshes_metadata_when_needed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            editor = ConfigEditor(Path(directory) / "config")
+            app = object.__new__(SessionApp)
+            app.config_editor = editor
+            app.config_selected = next(
+                index for index, item in enumerate(editor.lines) if item.key == "show_throwaway"
+            )
+            refresh_values: list[bool] = []
+            app._save_config_editor = lambda refresh_metadata=True: (
+                refresh_values.append(refresh_metadata) or True
+            )
+            app._set_message = lambda message, error=False: None
+            app._handle_config_key(ord(" "))
+            app.config_selected = next(
+                index for index, item in enumerate(editor.lines) if item.key == "show_last_used_date"
+            )
+            app._handle_config_key(ord(" "))
+            self.assertEqual(refresh_values, [False, True])
+
+
     def test_show_throwaway_false_keeps_active_throwaway_visible(self) -> None:
         active = parse_line("omp --resume active Active Throwaway.", 1)
         inactive = parse_line("omp --resume inactive Inactive Throwaway.", 2)
