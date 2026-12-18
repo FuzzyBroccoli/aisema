@@ -1315,12 +1315,16 @@ class SessionManagerTests(unittest.TestCase):
                 app.message_is_error = False
                 app.visible = []
                 rebuild_calls: list[object] = []
+                reload_calls: list[bool] = []
+                app.config_metadata_refresh_pending = True
                 app.rebuild = lambda selected=None: rebuild_calls.append(selected)
+                app._reload_config = lambda refresh_metadata=True: reload_calls.append(refresh_metadata)
 
                 app._handle_config_key(key)
 
                 self.assertIsNone(app.config_editor)
                 self.assertEqual(rebuild_calls, [None])
+                self.assertEqual(reload_calls, [True])
 
                 self.assertIsNone(app.config_editor)
                 self.assertEqual(app.message, "config mode off")
@@ -1467,7 +1471,7 @@ class SessionManagerTests(unittest.TestCase):
                 app._reload_config(refresh_metadata=False)
             refresh.assert_not_called()
             self.assertEqual(rebuild_calls, [])
-    def test_config_toggle_only_refreshes_metadata_when_needed(self) -> None:
+    def test_config_toggle_defers_metadata_refresh(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             editor = ConfigEditor(Path(directory) / "config")
             app = object.__new__(SessionApp)
@@ -1476,7 +1480,7 @@ class SessionManagerTests(unittest.TestCase):
                 index for index, item in enumerate(editor.lines) if item.key == "show_throwaway"
             )
             refresh_values: list[bool] = []
-            app._save_config_editor = lambda refresh_metadata=True: (
+            app._save_config_editor = lambda refresh_metadata=False: (
                 refresh_values.append(refresh_metadata) or True
             )
             app._set_message = lambda message, error=False: None
@@ -1485,7 +1489,7 @@ class SessionManagerTests(unittest.TestCase):
                 index for index, item in enumerate(editor.lines) if item.key == "show_last_used_date"
             )
             app._handle_config_key(ord(" "))
-            self.assertEqual(refresh_values, [False, True])
+            self.assertEqual(refresh_values, [False, False])
 
 
     def test_show_throwaway_false_keeps_active_throwaway_visible(self) -> None:

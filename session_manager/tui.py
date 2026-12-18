@@ -663,17 +663,24 @@ class SessionApp:
         return True
 
     def _reload_config(self, refresh_metadata: bool = True) -> None:
+        previous_show_last_used_date = getattr(self, "show_last_used_date", False)
+        previous_week_limit = getattr(self, "week_limit", 0)
         self.config = load_config(self.config.path)
         self.show_last_used_date = self.config.show_last_used_date
         self.week_limit = self.config.week_limit
         self.week_include_new = True
+        metadata_changed = (
+            previous_show_last_used_date != self.show_last_used_date
+            or previous_week_limit != self.week_limit
+        )
+        if not refresh_metadata and metadata_changed:
+            self.config_metadata_refresh_pending = True
         if refresh_metadata and (self.show_last_used_date or self.week_limit):
             refresh_last_used(self.document.entries)
         if refresh_metadata and self.week_limit:
             self._ensure_week_data()
         self._setup_colors()
-
-    def _save_config_editor(self, refresh_metadata: bool = True) -> bool:
+    def _save_config_editor(self, refresh_metadata: bool = False) -> bool:
         if self.config_editor is None:
             return False
         try:
@@ -1453,6 +1460,9 @@ class SessionApp:
         if key in (ord("q"), ord("Q"), ord("c"), ord("C"), 27):
             selected = self._selected_entry()
             self.config_editor = None
+            if getattr(self, "config_metadata_refresh_pending", False):
+                self.config_metadata_refresh_pending = False
+                self._reload_config(refresh_metadata=True)
             self.rebuild(selected)
             self._set_message("config mode off")
         elif key == curses.KEY_UP:
@@ -1470,10 +1480,8 @@ class SessionApp:
         elif key == curses.KEY_END:
             self.config_selected = max(0, count - 1)
         elif key == ord(" "):
-            item = self.config_editor.lines[self.config_selected]
             if self.config_editor.toggle_value(self.config_selected):
-                refresh_metadata = item.key not in {"show_done", "show_throwaway"}
-                if self._save_config_editor(refresh_metadata=refresh_metadata):
+                if self._save_config_editor():
                     self._set_message("config value toggled")
             else:
                 self._pick_config_value()
@@ -1781,6 +1789,7 @@ class SessionApp:
                 self._set_message(f"config open failed: {exc}", True)
             else:
                 self.config_selected = 0
+                self.config_metadata_refresh_pending = False
                 self._set_message("config mode: q exits")
         elif name == ":help":
             self.help_visible = True
