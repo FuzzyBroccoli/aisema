@@ -377,11 +377,11 @@ class SessionApp:
         self.message = ""
         self.message_is_error = False
         self.last_active_refresh = 0.0
-        self.refresh_count = 0
         self.show_last_used_date = config.show_last_used_date
         self.week_limit = config.week_limit
         self.week_include_new = True
         self.discovery_cache: Optional[list[SessionEntry]] = None
+        self.refresh_discovery_cache: Optional[list[SessionEntry]] = None
         self.color_pairs: dict[str, int] = {}
         self._setup_colors()
         if self.show_last_used_date or self.week_limit:
@@ -1143,36 +1143,58 @@ class SessionApp:
 
     def _refresh_sessions(self) -> None:
         self._refresh_new_sessions()
-        loaded_count = len(self.document.entries)
-        self.refresh_count = loaded_count + 5
         current = self._selected_entry()
-        try:
-            discovered = discover_recent(
-                self.refresh_count,
-                runners=available_harnesses(),
-            )
-        except (OSError, ValueError) as exc:
-            self._set_message(f"refresh failed: {exc}", True)
-            return
-        snapshot = process.scan_processes()
-        active_discovered = [
-            item
-            for runner in get_registry().all()
-            for item in runner.discover_active(snapshot)
-        ]
-        discovered = [*materialize_sessions(active_discovered), *discovered]
+        if self.refresh_discovery_cache is None:
+            try:
+                discovered = discover_recent(
+                    "all",
+                    runners=available_harnesses(),
+                )
+            except (OSError, ValueError) as exc:
+                self._set_message(f"refresh failed: {exc}", True)
+                return
+            snapshot = process.scan_processes()
+            active_discovered = [
+                item
+                for runner in get_registry().all()
+                for item in runner.discover_active(snapshot)
+            ]
+            discovered = [*materialize_sessions(active_discovered), *discovered]
+            known = {
+                (entry.runner, entry.session_id)
+                for entry in self.document.entries
+                if entry.session_id
+            }
+            candidates: list[SessionEntry] = []
+            seen: set[tuple[str, str]] = set()
+            for entry in discovered:
+                identity = (entry.runner, entry.session_id)
+                if entry.session_id and (identity in known or identity in seen):
+                    continue
+                if entry.session_id:
+                    seen.add(identity)
+                candidates.append(entry)
+            self.refresh_discovery_cache = candidates
+
         known = {
             (entry.runner, entry.session_id)
             for entry in self.document.entries
             if entry.session_id
         }
-        additions = [
-            entry
-            for entry in discovered
-            if not entry.session_id or (entry.runner, entry.session_id) not in known
-        ][:5]
+        additions: list[SessionEntry] = []
+        remaining: list[SessionEntry] = []
+        for entry in self.refresh_discovery_cache:
+            identity = (entry.runner, entry.session_id)
+            if entry.session_id and identity in known:
+                continue
+            if len(additions) < 5:
+                additions.append(entry)
+                if entry.session_id:
+                    known.add(identity)
+            else:
+                remaining.append(entry)
+        self.refresh_discovery_cache = remaining
         self.document.add_discovered(additions)
-        self.discovery_cache = None
         if self.week_limit:
             self._ensure_week_data()
         self._refresh_active()
@@ -1180,7 +1202,10 @@ class SessionApp:
             refresh_last_used(self.document.entries)
         self.last_active_refresh = time.monotonic()
         self.rebuild(current)
-        self._set_message(f"refreshed {len(additions)} sessions; requested {self.refresh_count}")
+        self._set_message(
+            f"refreshed {len(additions)} sessions; "
+            f"{len(self.refresh_discovery_cache)} remain to reveal"
+        )
 
 
     def _new_session(self) -> None:
@@ -1510,7 +1535,7 @@ class SessionApp:
             "  C             open config",
             "  X/T           toggle throwaway marker",
             "  M             show description, recaps, and user queries",
-            "  R             refresh; repeated presses discover 5 more sessions",
+            "  R             refresh; repeated presses reveal 5 more sessions",
             "  H             show help",
             "",
             "Commands",

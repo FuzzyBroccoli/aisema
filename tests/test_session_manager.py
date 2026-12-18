@@ -292,7 +292,7 @@ class SessionManagerTests(unittest.TestCase):
             self.assertTrue(entry.throwaway)
 
 
-    def test_r_refresh_discovers_increasing_batches(self) -> None:
+    def test_r_refresh_discovers_once_then_reveals_batches(self) -> None:
         class Screen:
             def __init__(self) -> None:
                 self.keys = iter([ord("r"), ord("r"), ord("q")])
@@ -324,11 +324,11 @@ class SessionManagerTests(unittest.TestCase):
         ]
         assert all(entry is not None for entry in discovered)
         entries = [entry for entry in discovered if entry is not None]
-        calls: list[int] = []
+        calls: list[tuple[object, tuple[str, ...]]] = []
 
-        def discover(count, runners):
-            calls.append(count)
-            return entries[:count]
+        def discover(selector, runners):
+            calls.append((selector, runners))
+            return entries
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sessions.txt"
@@ -344,7 +344,7 @@ class SessionManagerTests(unittest.TestCase):
                     with patch("session_manager.tui.available_harnesses", return_value=("omp",)):
                         with patch("session_manager.tui.process.refresh_active"):
                             run_tui(document, Config(DEFAULTS, path))
-            self.assertEqual(calls, [7, 12])
+            self.assertEqual(calls, [("all", ("omp",))])
             self.assertEqual(len(document.entries), 12)
 
     def test_refresh_materializes_active_discovery_before_storage(self) -> None:
@@ -362,8 +362,8 @@ class SessionManagerTests(unittest.TestCase):
             app = object.__new__(SessionApp)
             app.document = load_document(path)
             app.config = Config(DEFAULTS, path)
-            app.refresh_count = 5
             app.discovery_cache = None
+            app.refresh_discovery_cache = None
             app.week_limit = 0
             app.show_last_used_date = False
             app.new_session_baselines = {}
